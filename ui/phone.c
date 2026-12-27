@@ -1424,7 +1424,7 @@ static void contacts_build(void)
     }
     if (ct.error) {
         th_text_at(ct.scr, th->body, th->dim, "разреши контакты", -1, 180);
-        th_text_at(ct.scr, th->tiny, th->mute, "нажми уведомление Pip Link\\nна телефоне", -1, 225);
+        th_text_at(ct.scr, th->tiny, th->mute, "открой Pip Link на телефоне", -1, 225);
         th_footer(ct.scr, TH_DOWN " назад", 386);
         return;
     }

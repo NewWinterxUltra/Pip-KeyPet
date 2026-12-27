@@ -10,8 +10,11 @@ tmp = tempfile.mkdtemp()
 
 def run(events, secs=1.5, name="x"):
     path = os.path.join(tmp, name + ".png")
-    out = subprocess.run([sim, "--out", path, "--secs", str(secs), "--events", events],
-                         check=True, capture_output=True, text=True).stdout
+    try:
+        out = subprocess.run([sim, "--out", path, "--secs", str(secs), "--events", events],
+                             check=True, capture_output=True, text=True).stdout
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(f"pipsim failed ({exc.returncode}): {exc.stderr.strip()}") from exc
     status = dict(re.findall(r"(\w+)=(\S*)", out.splitlines()[-1]))
     # brightness = the strongest channel, so tinted eyes (red rage, green envy) still count as eyes
     rgb = Image.open(path).convert("RGB")

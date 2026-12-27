@@ -54,9 +54,10 @@ class MainActivity : AppCompatActivity() {
         setContentView(build())
         if (intent?.getBooleanExtra("request_contacts", false) == true) {
             requestContactsPermission(intent.getIntExtra("contacts_offset", 0))
+        } else {
+            val need = missing()
+            if (need.isNotEmpty()) ask.launch(need.toTypedArray())
         }
-        val need = missing()
-        if (need.isNotEmpty()) ask.launch(need.toTypedArray())
         handler.post(tick)
     }
 

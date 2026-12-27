@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum { TH_SILENCE, TH_INSTRUMENT, TH_APPLE, TH_DIAG, TH_COUNT };
+enum { TH_SILENCE, TH_INSTRUMENT, TH_APPLE, TH_DIAG, TH_MATERIAL, TH_COUNT };
 enum { ICONS_OUTLINE, ICONS_GLASS, ICONS_BLOCKS };      /* how app icons are drawn */
 enum { CLOCK_DOTS, CLOCK_DIAL, CLOCK_BIG, CLOCK_BLOCKS }; /* the clock app's face */
 enum { METER_DOTS, METER_SEGMENTS, METER_BAR, METER_BLOCKS };

@@ -9,6 +9,8 @@ import os
 import re
 import sys
 
+SOURCE_ONLY = "--source-only" in sys.argv
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ok = True
 
@@ -64,14 +66,15 @@ if m:
     check("panel firmware version matches PROJECT_VER", data.get("version") == ver, (data.get("version"), ver))
     check("panel firmware has all parts", len(data.get("parts", [])) >= 4, len(data.get("parts", [])))
 
-for path, minimum in (
+if not SOURCE_ONLY:
+    for path, minimum in (
     ("firmware/build/keypet.bin", 1_000_000),
     ("apps/android/PipLink.apk", 1_000_000),
-    ("apps/windows/dist/PipLink/PipLink.exe", 1_000_000),
-):
-    p = os.path.join(ROOT, path)
-    check(f"artifact {path}", os.path.exists(p) and os.path.getsize(p) >= minimum,
-          os.path.getsize(p) if os.path.exists(p) else "missing")
+        ("apps/windows/dist/PipLink/PipLink.exe", 1_000_000),
+    ):
+        p = os.path.join(ROOT, path)
+        check(f"artifact {path}", os.path.exists(p) and os.path.getsize(p) >= minimum,
+              os.path.getsize(p) if os.path.exists(p) else "missing")
 
 print("ok" if ok else "FAILED")
 sys.exit(0 if ok else 1)

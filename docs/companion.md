@@ -42,8 +42,6 @@ CALL_END
 TRACK <title>|<artist>|<dur_s>|<pos_s>|<playing 0|1>
 VOL <0..100>
 PING
-CONTACTS <offset>               Pip запрашивает страницу из 5 номеров, начиная с offset
-DIAL <number>                    открыть системный экран набора номера (пользователь подтверждает вызов)
 ```
 
 Примеры:
@@ -72,6 +70,8 @@ CMD PREV
 CMD VOL_UP
 CMD VOL_DOWN
 CMD SHUTTER
+CMD CONTACTS <offset>             запросить страницу из 5 телефонных записей
+CMD DIAL <number>                  открыть системный экран набора номера
 PRIVACY <0|1|2>                    0 открыто, 1 скрыто, 2 выключено
 STATE <battery %|--> <0|1>         заряд и зарядка
 PONG

@@ -237,7 +237,7 @@ class PipService : Service() {
             "VOL_DOWN" -> media?.command("vol_down")
             "SHUTTER" -> Log.i(TAG, "camera shutter is HID-only on Android")
             "CONTACTS" -> sendContactsPage(p.getOrNull(1)?.toIntOrNull() ?: 0)
-            "DIAL" -> openDialer(text.substringAfter("DIAL", "").trim())
+            "DIAL" -> p.getOrNull(1)?.toIntOrNull()?.let { openDialer(it) }
         }
     }
 }

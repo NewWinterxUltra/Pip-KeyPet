@@ -50,6 +50,9 @@ for word in ("HELLO", "TIME", "NOTE", "CALL", "TRACK", "PRIVACY"):
 for word in ("HELLO", "TIME", "NOTE", "TRACK"):
     check(f"both apps send {word}", word in android and word in windows, (word,))
 check("Android sends CALL (calls are Android-only)", "CALL " in android)
+check("Android supports on-demand contacts", '"CONTACTS" -> sendContactsPage' in android and "READ_CONTACTS" in android)
+check("Android opens the system dialer, not a direct call", "Intent.ACTION_DIAL" in android and "Intent.ACTION_CALL" not in android)
+check("contacts protocol is documented", "CONTACTS_BEGIN" in doc and "CMD CONTACTS" in doc and "CMD DIAL" in doc)
 check("Windows says calls are unavailable", "calls are not available on Windows" in windows)
 
 ver = re.search(r'PROJECT_VER "([^"]+)"', read("firmware/CMakeLists.txt")).group(1)

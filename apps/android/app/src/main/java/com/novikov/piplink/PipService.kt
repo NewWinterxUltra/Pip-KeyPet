@@ -6,6 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.net.Uri
+import android.provider.ContactsContract
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
@@ -14,6 +17,7 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import java.util.TimeZone
 
 /** Keeps the BLE link, the call monitor and the music monitor alive in the background. */
@@ -149,6 +153,68 @@ class PipService : Service() {
         }
     }
 
+    /** Send five phone-number entries only when Pip explicitly requests a page. */
+    fun sendContactsPage(requestedOffset: Int) {
+        if (!bleReady()) return
+        if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            val request = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra("request_contacts", true)
+                putExtra("contacts_offset", requestedOffset.coerceAtLeast(0))
+            }
+            startActivity(request)
+            sendLine("CONTACTS_ERROR|permission_required\n")
+            return
+        }
+
+        val offset = requestedOffset.coerceAtLeast(0)
+        val uri = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        val projection = arrayOf(
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            ContactsContract.CommonDataKinds.Phone.NUMBER
+        )
+        try {
+            contentResolver.query(
+                uri, projection, null, null,
+                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE LOCALIZED ASC"
+            )?.use { cursor ->
+                val nameCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                val numberCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                val total = cursor.count
+                sendLine("CONTACTS_BEGIN|$total|$offset\n")
+                if (cursor.moveToPosition(offset)) {
+                    var sent = 0
+                    var index = offset
+                    do {
+                        val name = Protocol.clean(cursor.getString(nameCol), 52)
+                        val number = Protocol.clean(cursor.getString(numberCol), 32)
+                        if (number.isNotBlank()) {
+                            sendLine("CONTACT|$index|$name|$number\n")
+                            sent++
+                        }
+                        index++
+                    } while (sent < 5 && cursor.moveToNext())
+                }
+                sendLine("CONTACTS_END\n")
+            } ?: sendLine("CONTACTS_ERROR|unavailable\n")
+        } catch (_: SecurityException) {
+            sendLine("CONTACTS_ERROR|permission_required\n")
+        } catch (_: Exception) {
+            sendLine("CONTACTS_ERROR|unavailable\n")
+        }
+    }
+
+    private fun bleReady(): Boolean = ble?.ready == true
+
+    private fun openDialer(number: String) {
+        if (number.isBlank() || number.length > 40) return
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+            sendLine("DIAL_ERROR|unavailable\n")
+        }
+    }
+
     private fun command(text: String) {
         val p = text.trim().split(Regex("\\s+"))
         if (p.isEmpty()) return
@@ -162,6 +228,8 @@ class PipService : Service() {
             "VOL_UP" -> media?.command("vol_up")
             "VOL_DOWN" -> media?.command("vol_down")
             "SHUTTER" -> Log.i(TAG, "camera shutter is HID-only on Android")
+            "CONTACTS" -> sendContactsPage(p.getOrNull(1)?.toIntOrNull() ?: 0)
+            "DIAL" -> openDialer(text.substringAfter("DIAL", "").trim())
         }
     }
 }

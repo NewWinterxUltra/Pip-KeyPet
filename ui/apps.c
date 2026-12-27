@@ -2287,6 +2287,8 @@ const app_t apps[] = {
     {.id = "style", .name = "Стиль", .icon = ICON_THEME, .color = 0x3CD3FE, .open = style_open, .button = style_button},
     {.id = "notify", .name = "Уведомления", .icon = ICON_BELL, .color = 0xFF375F, .open = phone_notify_open, .close = phone_notify_close,
      .button = phone_notify_button, .vertical = true},
+    {.id = "contacts", .name = "Контакты", .icon = ICON_BELL, .color = 0x0A84FF, .open = phone_contacts_open,
+     .close = phone_contacts_close, .button = phone_contacts_button, .awake = true},
     {.id = "music", .name = "Музыка", .icon = ICON_MUSIC, .color = 0xFF375F, .open = phone_music_open, .close = phone_music_close,
      .button = phone_music_button, .vertical = true},
     {.id = "camera", .name = "Камера", .icon = ICON_CAMERA, .color = 0x30D158, .open = phone_camera_open, .close = phone_camera_close,

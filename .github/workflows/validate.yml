@@ -17,6 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pillow
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: cmake -S sim -B build -G Ninja
       - run: cmake --build build --parallel 2
       - run: python3 sim/check.py

@@ -173,12 +173,22 @@ class BleClient(
         }
     }
 
+    @SuppressLint("MissingPermission")
+    private fun discover(g: BluetoothGatt) {
+        if (gatt !== g) return
+        try { g.discoverServices() } catch (_: Exception) {}
+    }
+
     private val gattCallback = object : BluetoothGattCallback() {
         @SuppressLint("MissingPermission")
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                setStatus("соединён, ищу службы…")
-                handler.postDelayed({ try { g.discoverServices() } catch (_: Exception) {} }, 300)
+                setStatus("соединён, настраиваю BLE…")
+                try {
+                    if (!g.requestMtu(247)) handler.postDelayed({ discover(g) }, 300)
+                } catch (_: Exception) {
+                    handler.postDelayed({ discover(g) }, 300)
+                }
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 ready = false
                 closeGatt()
@@ -187,6 +197,11 @@ class BleClient(
                     handler.postDelayed({ scan() }, 2500)
                 }
             }
+        }
+
+        @SuppressLint("MissingPermission")
+        override fun onMtuChanged(g: BluetoothGatt, mtu: Int, status: Int) {
+            discover(g)
         }
 
         @SuppressLint("MissingPermission")

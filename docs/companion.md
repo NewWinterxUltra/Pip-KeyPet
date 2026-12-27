@@ -42,6 +42,10 @@ CALL_END
 TRACK <title>|<artist>|<dur_s>|<pos_s>|<playing 0|1>
 VOL <0..100>
 PING
+CONTACTS_BEGIN|<total>|<offset>   начало страницы контактов от Android
+CONTACT|<index>|<name>|<number>    одна телефонная запись
+CONTACTS_END
+CONTACTS_ERROR|<reason>
 ```
 
 Примеры:

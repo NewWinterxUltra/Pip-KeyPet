@@ -192,26 +192,22 @@ class PipService : Service() {
                 var delayMs = 0L
                 sendContactsLine("CONTACTS_BEGIN|$total|$offset", delayMs)
                 delayMs += 90
-                if (cursor.moveToPosition(offset)) {
-                    var sent = 0
-                    var index = offset
-                    do {
-                        val name = Protocol.clean(cursor.getString(nameCol), 52)
-                        val number = Protocol.clean(cursor.getString(numberCol), 32)
-                        if (number.isNotBlank()) {
-                            sendContactsLine("CONTACT|$index|$name|$number", delayMs)
-                            delayMs += 90
-                            sent++
-                        }
-                        index++
-                    } while (sent < 5 && cursor.moveToNext())
+                val end = minOf(offset + 5, total)
+                for (index in offset until end) {
+                    if (!cursor.moveToPosition(index)) continue
+                    val name = Protocol.clean(cursor.getString(nameCol), 52)
+                    val number = Protocol.clean(cursor.getString(numberCol), 32)
+                    if (number.isNotBlank()) {
+                        sendContactsLine("CONTACT|$index|$name|$number", delayMs)
+                        delayMs += 90
+                    }
                 }
                 sendContactsLine("CONTACTS_END", delayMs)
             } ?: sendLine("CONTACTS_ERROR|unavailable")
         } catch (_: SecurityException) {
-            sendLine("CONTACTS_ERROR|permission_required\n")
+            sendLine("CONTACTS_ERROR|permission_required")
         } catch (_: Exception) {
-            sendLine("CONTACTS_ERROR|unavailable\n")
+            sendLine("CONTACTS_ERROR|unavailable")
         }
     }
 

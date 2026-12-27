@@ -212,6 +212,10 @@ class PipService : Service() {
         }
     }
 
+    private fun sendContactsLine(line: String, delayMs: Long) {
+        handler.postDelayed({ if (bleReady()) sendLine(line) }, delayMs)
+    }
+
     private fun bleReady(): Boolean = ble?.ready == true
 
     private fun openDialer(index: Int) {

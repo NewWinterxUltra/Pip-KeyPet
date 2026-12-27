@@ -21,6 +21,8 @@ enum {
     PHONE_SHUTTER,      /* HID consumer key "volume up": the Camera app's shutter */
     PHONE_PAIR_OK,      /* the passkey matches */
     PHONE_PAIR_CANCEL,
+    PHONE_CONTACTS_PAGE,
+    PHONE_CONTACTS_DIAL,
     PHONE_CMD_COUNT
 };
 
@@ -50,6 +52,12 @@ bool phone_notify_button(int id);
 void phone_music_open(lv_obj_t *scr);
 void phone_music_close(void);
 bool phone_music_button(int id);
+void phone_contacts_open(lv_obj_t *scr);
+void phone_contacts_close(void);
+bool phone_contacts_button(int id);
+void phone_contacts_page_begin(int total, int offset);
+void phone_contact_entry(int index, const char *name, const char *number);
+void phone_contacts_page_end(void);
 void phone_camera_open(lv_obj_t *scr);
 void phone_camera_close(void);
 bool phone_camera_button(int id);

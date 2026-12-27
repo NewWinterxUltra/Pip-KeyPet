@@ -63,7 +63,7 @@ const char *phone_type_name(int type)
 const char *phone_command_name(int cmd)
 {
     static const char *const names[PHONE_CMD_COUNT] = {"note_dismiss", "call_answer", "call_decline", "play_pause", "next",
-                                                       "prev", "vol_up", "vol_down", "shutter", "pair_ok", "pair_cancel"};
+                                                       "prev", "vol_up", "vol_down", "shutter", "pair_ok", "pair_cancel", "contacts_page", "contacts_dial"};
     return cmd >= 0 && cmd < PHONE_CMD_COUNT ? names[cmd] : "";
 }
 
@@ -1394,3 +1394,104 @@ void phone_bt_close(void)
 {
     if (bt.timer) lv_timer_delete(bt.timer), bt.timer = NULL;
 }
+
+/* ================= Android contacts: five entries per encrypted BLE page ================= */
+#define CONTACT_PAGE 5
+typedef struct { int index; char name[53], number[33]; } contact_t;
+static struct {
+    lv_obj_t *scr;
+    contact_t item[CONTACT_PAGE];
+    int total, offset, n, focus;
+    bool error;
+} ct;
+
+static void contacts_build(void)
+{
+    if (!ct.scr) return;
+    lv_obj_clean(ct.scr);
+    th_header(ct.scr, "пип-01 // контакты", 40);
+    if (ph.link != PHONE_ON || ph.type != PHONE_TYPE_ANDROID) {
+        th_text_at(ct.scr, th->body, th->dim, "нужен Android", -1, 190);
+        th_footer(ct.scr, TH_DOWN " назад", 386);
+        return;
+    }
+    if (ct.error) {
+        th_text_at(ct.scr, th->body, th->dim, "разреши контакты", -1, 180);
+        th_text_at(ct.scr, th->tiny, th->mute, "нажми уведомление Pip Link
+на телефоне", -1, 225);
+        th_footer(ct.scr, TH_DOWN " назад", 386);
+        return;
+    }
+    if (!ct.total) {
+        th_text_at(ct.scr, th->body, th->dim, "контактов нет", -1, 190);
+        th_footer(ct.scr, TH_DOWN " назад", 386);
+        return;
+    }
+    char page[40];
+    snprintf(page, sizeof page, "%d–%d / %d", ct.n ? ct.offset + 1 : 0,
+             ct.offset + ct.n, ct.total);
+    th_text_at(ct.scr, th->tiny, th->dim, page, -1, 82);
+    for (int i = 0; i < ct.n; i++) {
+        int y = 112 + i * 53;
+        bool selected = i == ct.focus;
+        lv_obj_t *row = th_box(ct.scr, 48, y, 370, 48, th->radius, selected ? th->accent : th->panel);
+        lv_obj_set_style_bg_opa(row, selected ? LV_OPA_COVER : LV_OPA_70, 0);
+        lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(row, [](lv_event_t *e) {
+            ct.focus = (int)(intptr_t)lv_event_get_user_data(e);
+            contacts_build();
+        }, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+        lv_obj_t *name = th_text_at(row, th->small, selected ? th->bg : th->text, ct.item[i].name, 12, 4);
+        lv_obj_set_width(name, 342);
+        lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
+        lv_obj_t *number = th_text_at(row, th->tiny, selected ? th->bg : th->dim, ct.item[i].number, 12, 26);
+        lv_obj_set_width(number, 342);
+        lv_label_set_long_mode(number, LV_LABEL_LONG_DOT);
+    }
+    th_footer(ct.scr, TH_UP " набрать   " TH_DOWN " дальше", 386);
+}
+
+void phone_contacts_page_begin(int total, int offset)
+{
+    ct.total = total < 0 ? 0 : total;
+    ct.offset = offset < 0 ? 0 : offset;
+    ct.n = 0, ct.focus = 0, ct.error = total < 0;
+}
+
+void phone_contact_entry(int index, const char *name, const char *number)
+{
+    if (ct.n >= CONTACT_PAGE || !number || !number[0]) return;
+    contact_t *p = &ct.item[ct.n++];
+    p->index = index;
+    copy(p->name, sizeof p->name, name && name[0] ? name : "без имени");
+    copy(p->number, sizeof p->number, number);
+    drawable_only(p->name);
+}
+
+void phone_contacts_page_end(void) { contacts_build(); }
+
+void phone_contacts_open(lv_obj_t *scr)
+{
+    ph.app = "contacts";
+    ct.scr = scr;
+    if (ph.link == PHONE_ON && ph.type == PHONE_TYPE_ANDROID) send(PHONE_CONTACTS_PAGE, 0);
+    contacts_build();
+}
+
+void phone_contacts_close(void) { ph.app = NULL, ct.scr = NULL; }
+
+bool phone_contacts_button(int id)
+{
+    if (!ct.scr || ph.link != PHONE_ON || ph.type != PHONE_TYPE_ANDROID) return false;
+    if (id == PIP_BTN_PWR) {
+        if (ct.n) send(PHONE_CONTACTS_DIAL, (uint32_t)ct.item[ct.focus].index);
+        return true;
+    }
+    if (id == PIP_BTN_BOOT) {
+        int next = ct.offset + CONTACT_PAGE;
+        send(PHONE_CONTACTS_PAGE, (uint32_t)(next < ct.total ? next : 0));
+        return true;
+    }
+    return false;
+}
+

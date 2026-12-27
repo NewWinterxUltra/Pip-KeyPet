@@ -181,11 +181,10 @@ class PipService : Service() {
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
             ContactsContract.CommonDataKinds.Phone.NUMBER
         )
+        val selection = "${ContactsContract.CommonDataKinds.Phone.NUMBER} IS NOT NULL AND TRIM(${ContactsContract.CommonDataKinds.Phone.NUMBER}) != ''"
+        val sortOrder = "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE LOCALIZED ASC"
         try {
-            contentResolver.query(
-                uri, projection, null, null,
-                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE LOCALIZED ASC"
-            )?.use { cursor ->
+            contentResolver.query(uri, projection, selection, null, sortOrder)?.use { cursor ->
                 val nameCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
                 val numberCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
                 val total = cursor.count
@@ -223,7 +222,8 @@ class PipService : Service() {
             contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
-                null, null,
+                "${ContactsContract.CommonDataKinds.Phone.NUMBER} IS NOT NULL AND TRIM(${ContactsContract.CommonDataKinds.Phone.NUMBER}) != ''",
+                null,
                 "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE LOCALIZED ASC"
             )?.use { cursor ->
                 if (!cursor.moveToPosition(index)) return

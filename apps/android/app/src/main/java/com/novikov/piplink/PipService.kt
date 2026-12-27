@@ -214,12 +214,22 @@ class PipService : Service() {
 
     private fun bleReady(): Boolean = ble?.ready == true
 
-    private fun openDialer(number: String) {
-        if (number.isBlank() || number.length > 40) return
+    private fun openDialer(index: Int) {
+        if (index < 0 || ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return
         try {
-            startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+                null, null,
+                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE LOCALIZED ASC"
+            )?.use { cursor ->
+                if (!cursor.moveToPosition(index)) return
+                val number = cursor.getString(0)?.trim().orEmpty()
+                if (number.isBlank() || number.length > 40) return
+                startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
         } catch (_: Exception) {
-            sendLine("DIAL_ERROR|unavailable\n")
+            sendLine("DIAL_ERROR|unavailable\\n")
         }
     }
 

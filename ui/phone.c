@@ -1405,6 +1405,13 @@ static struct {
     bool error;
 } ct;
 
+static void contacts_build(void);
+static void contact_row_tap(lv_event_t *e)
+{
+    ct.focus = (int)(intptr_t)lv_event_get_user_data(e);
+    contacts_build();
+}
+
 static void contacts_build(void)
 {
     if (!ct.scr) return;
@@ -1417,8 +1424,7 @@ static void contacts_build(void)
     }
     if (ct.error) {
         th_text_at(ct.scr, th->body, th->dim, "разреши контакты", -1, 180);
-        th_text_at(ct.scr, th->tiny, th->mute, "нажми уведомление Pip Link
-на телефоне", -1, 225);
+        th_text_at(ct.scr, th->tiny, th->mute, "нажми уведомление Pip Link\\nна телефоне", -1, 225);
         th_footer(ct.scr, TH_DOWN " назад", 386);
         return;
     }
@@ -1437,10 +1443,7 @@ static void contacts_build(void)
         lv_obj_t *row = th_box(ct.scr, 48, y, 370, 48, th->radius, selected ? th->accent : th->panel);
         lv_obj_set_style_bg_opa(row, selected ? LV_OPA_COVER : LV_OPA_70, 0);
         lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(row, [](lv_event_t *e) {
-            ct.focus = (int)(intptr_t)lv_event_get_user_data(e);
-            contacts_build();
-        }, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+        lv_obj_add_event_cb(row, contact_row_tap, LV_EVENT_CLICKED, (void *)(intptr_t)i);
         lv_obj_t *name = th_text_at(row, th->small, selected ? th->bg : th->text, ct.item[i].name, 12, 4);
         lv_obj_set_width(name, 342);
         lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);

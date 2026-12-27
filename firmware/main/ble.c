@@ -759,6 +759,24 @@ static void comp_handle_line(char *line)
         ui_lock();
         phone_call(uid, n > 1 && f[1][0] ? f[1] : "Телефон", n > 2 && f[2][0] ? f[2] : "мобильный");
         ui_unlock();
+    } else if (!strncmp(line, "CONTACTS_BEGIN|", 15)) {
+        char *f[3];
+        int n = comp_split(line + 15, f, 3);
+        if (n >= 2) {
+            int total = atoi(f[0]), offset = atoi(f[1]);
+            ui_lock(); phone_contacts_page_begin(total, offset); ui_unlock();
+        }
+    } else if (!strncmp(line, "CONTACT|", 8)) {
+        char *f[3];
+        int n = comp_split(line + 8, f, 3);
+        if (n >= 3) {
+            int index = atoi(f[0]);
+            ui_lock(); phone_contact_entry(index, f[1], f[2]); ui_unlock();
+        }
+    } else if (!strncmp(line, "CONTACTS_END", 12)) {
+        ui_lock(); phone_contacts_page_end(); ui_unlock();
+    } else if (!strncmp(line, "CONTACTS_ERROR|", 15)) {
+        ui_lock(); phone_contacts_page_begin(-1, 0); phone_contacts_page_end(); ui_unlock();
     } else if (!strncmp(line, "TRACK ", 6)) {
         int n = comp_split(line + 6, f, 5);
         if (n < 2) return;
@@ -806,6 +824,8 @@ static bool comp_command(int cmd, uint32_t uid)
     case PHONE_PREV: comp_send("CMD PREV\n"); return true;
     case PHONE_VOL_UP: comp_send("CMD VOL_UP\n"); return true;
     case PHONE_VOL_DOWN: comp_send("CMD VOL_DOWN\n"); return true;
+    case PHONE_CONTACTS_PAGE: comp_send("CMD CONTACTS %u\n", (unsigned)uid); return true;
+    case PHONE_CONTACTS_DIAL: comp_send("CMD DIAL %u\n", (unsigned)uid); return true;
     }
     return false;
 }

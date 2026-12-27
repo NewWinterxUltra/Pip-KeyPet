@@ -71,14 +71,10 @@ CMD VOL_UP
 CMD VOL_DOWN
 CMD SHUTTER
 CMD CONTACTS <offset>             запросить страницу из 5 телефонных записей
-CMD DIAL <number>                  открыть системный экран набора номера
+CMD DIAL <index>                   открыть системный экран набора выбранного контакта
 PRIVACY <0|1|2>                    0 открыто, 1 скрыто, 2 выключено
 STATE <battery %|--> <0|1>         заряд и зарядка
 PONG
-CONTACTS_BEGIN|<total>|<offset>
-CONTACT|<index>|<name>|<number>
-CONTACTS_END
-CONTACTS_ERROR|<reason>
 ```
 
 При `PRIVACY 2` приложение не отправляет заголовок и текст — только имя приложения и время, а лучше вообще ничего, кроме звонков.

@@ -171,7 +171,7 @@ class PipService : Service() {
                 .setAutoCancel(true)
                 .build()
             getSystemService(NotificationManager::class.java).notify(81, prompt)
-            sendLine("CONTACTS_ERROR|permission_required\n")
+            sendLine("CONTACTS_ERROR|permission_required")
             return
         }
 
@@ -189,7 +189,9 @@ class PipService : Service() {
                 val nameCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
                 val numberCol = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
                 val total = cursor.count
-                sendLine("CONTACTS_BEGIN|$total|$offset\n")
+                var delayMs = 0L
+                sendContactsLine("CONTACTS_BEGIN|$total|$offset", delayMs)
+                delayMs += 90
                 if (cursor.moveToPosition(offset)) {
                     var sent = 0
                     var index = offset
@@ -197,14 +199,15 @@ class PipService : Service() {
                         val name = Protocol.clean(cursor.getString(nameCol), 52)
                         val number = Protocol.clean(cursor.getString(numberCol), 32)
                         if (number.isNotBlank()) {
-                            sendLine("CONTACT|$index|$name|$number\n")
+                            sendContactsLine("CONTACT|$index|$name|$number", delayMs)
+                            delayMs += 90
                             sent++
                         }
                         index++
                     } while (sent < 5 && cursor.moveToNext())
                 }
-                sendLine("CONTACTS_END\n")
-            } ?: sendLine("CONTACTS_ERROR|unavailable\n")
+                sendContactsLine("CONTACTS_END", delayMs)
+            } ?: sendLine("CONTACTS_ERROR|unavailable")
         } catch (_: SecurityException) {
             sendLine("CONTACTS_ERROR|permission_required\n")
         } catch (_: Exception) {
@@ -233,7 +236,7 @@ class PipService : Service() {
                 startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         } catch (_: Exception) {
-            sendLine("DIAL_ERROR|unavailable\\n")
+            sendLine("DIAL_ERROR|unavailable")
         }
     }
 

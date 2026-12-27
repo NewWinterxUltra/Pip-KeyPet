@@ -68,8 +68,8 @@ if m:
 
 if not SOURCE_ONLY:
     for path, minimum in (
-    ("firmware/build/keypet.bin", 1_000_000),
-    ("apps/android/PipLink.apk", 1_000_000),
+        ("firmware/build/keypet.bin", 1_000_000),
+        ("apps/android/PipLink.apk", 1_000_000),
         ("apps/windows/dist/PipLink/PipLink.exe", 1_000_000),
     ):
         p = os.path.join(ROOT, path)

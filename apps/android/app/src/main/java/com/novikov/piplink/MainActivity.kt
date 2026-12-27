@@ -28,7 +28,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var notesButton: Button
     private val handler = Handler(Looper.getMainLooper())
 
-    private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+    private var contactsRequestOffset = -1
+    private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        refresh()
+        if (contactsRequestOffset >= 0) {
+            val offset = contactsRequestOffset
+            contactsRequestOffset = -1
+            if (result[Manifest.permission.READ_CONTACTS] == true) {
+                PipService.instance?.sendContactsPage(offset)
+            } else {
+                Toast.makeText(this, "Для списка контактов нужно разрешение", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -40,6 +52,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(build())
+        if (intent?.getBooleanExtra("request_contacts", false) == true) {
+            requestContactsPermission(intent.getIntExtra("contacts_offset", 0))
+        }
         val need = missing()
         if (need.isNotEmpty()) ask.launch(need.toTypedArray())
         handler.post(tick)
@@ -147,6 +162,15 @@ class MainActivity : AppCompatActivity() {
         add(Manifest.permission.READ_PHONE_STATE)
         add(Manifest.permission.ANSWER_PHONE_CALLS)
         return out
+    }
+
+    private fun requestContactsPermission(offset: Int) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+            PipService.instance?.sendContactsPage(offset)
+            return
+        }
+        contactsRequestOffset = offset.coerceAtLeast(0)
+        ask.launch(arrayOf(Manifest.permission.READ_CONTACTS))
     }
 
     private fun start() {

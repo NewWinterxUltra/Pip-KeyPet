@@ -186,7 +186,7 @@ int main(int argc, char **argv)
     const char *ext = strrchr(out, '.');
     bool png = ext && !strcmp(ext, ".png");
     const char *vf = ext && !strcmp(ext, ".gif") ? "-vf \"split[a][b];[a]palettegen[p];[b][p]paletteuse\""
-                     : png                      ? "-frames:v 1 -f image2pipe -vcodec png"
+                     : png                      ? "-frames:v 1 -c:v png -f image2 -update 1"
                                                 : "-pix_fmt yuv420p";
     char cmd[1024];
     snprintf(cmd, sizeof cmd, "ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r %d -i - %s \"%s\"", S, S,

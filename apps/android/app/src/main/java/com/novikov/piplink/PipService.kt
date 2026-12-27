@@ -157,12 +157,20 @@ class PipService : Service() {
     fun sendContactsPage(requestedOffset: Int) {
         if (!bleReady()) return
         if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            val request = Intent(this, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                putExtra("request_contacts", true)
-                putExtra("contacts_offset", requestedOffset.coerceAtLeast(0))
-            }
-            startActivity(request)
+            val request = PendingIntent.getActivity(
+                this, 81,
+                Intent(this, MainActivity::class.java).putExtra("request_contacts", true)
+                    .putExtra("contacts_offset", requestedOffset.coerceAtLeast(0)),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val prompt = NotificationCompat.Builder(this, CHANNEL)
+                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setContentTitle("Pip Link: разрешить контакты")
+                .setContentText("Нажми, чтобы разрешить доступ и показать контакты на Пипе.")
+                .setContentIntent(request)
+                .setAutoCancel(true)
+                .build()
+            getSystemService(NotificationManager::class.java).notify(81, prompt)
             sendLine("CONTACTS_ERROR|permission_required\n")
             return
         }

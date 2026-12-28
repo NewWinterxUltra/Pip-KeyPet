@@ -196,7 +196,7 @@ int main(int argc, char **argv)
                          : png                      ? "-frames:v 1 -c:v png -f image2 -update 1"
                                                     : "-pix_fmt yuv420p";
         char cmd[1024];
-        snprintf(cmd, sizeof cmd, "ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r %d -i - %s \\"%s\\"", S, S,
+        snprintf(cmd, sizeof cmd, "ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r %d -i - %s \"%s\"", S, S,
                  fps, vf, out);
         ff = popen(cmd, "wb");
         if (!ff) { perror("ffmpeg"); return 1; }

@@ -1,0 +1,5 @@
+# The LVGL component manifest checks this symbol while resolving optional
+# dependencies. Keep it visible at project scope and disabled by default.
+config LV_USE_FREETYPE
+    bool
+    default n

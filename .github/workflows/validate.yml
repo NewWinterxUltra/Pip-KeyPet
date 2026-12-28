@@ -73,7 +73,10 @@ jobs:
         working-directory: firmware
         env:
           KEYPET_PUBLIC: "1"
-        run: . /opt/esp/idf/export.sh >/dev/null && ../tools/release.sh
+        run: |
+          . /opt/esp/idf/export.sh >/dev/null
+          printf '# CONFIG_LV_USE_FREETYPE is not set\\n' > sdkconfig
+          ../tools/release.sh
       - name: Upload browser-flashable firmware
         uses: actions/upload-artifact@v4
         with:

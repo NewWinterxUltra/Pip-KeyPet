@@ -27,8 +27,12 @@ def pupils(img):
     g = lambda x, y: 15 < img.getpixel((x, y)) < 45
     # solid patches only: the antialiased rims of the white eyes pass through the same greys for a pixel or two
     inside = lambda x, y: (x - 233) ** 2 + (y - 233) ** 2 < 225 ** 2  # the bezel around the glass is grey too
+    # A 3-pixel cross rejected the actual small pupil cores in the rendered frame.
+    # Check immediate neighbours instead: this still excludes isolated antialias pixels.
     pts = [(x, y) for y in range(3, 463, 2) for x in range(3, 463, 2) if inside(x, y) and all(g(x + dx, y + dy) for dx, dy in
-           ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3)))]
+           ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)))]
+    if not pts:
+        return float("nan"), float("nan")
     return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
 
 def eyes(img):

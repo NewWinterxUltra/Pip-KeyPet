@@ -192,16 +192,22 @@ static void clock_open(lv_obj_t *scr)
         }
         dot(scr, SCR / 2, SCR / 2, 18, th->accent);
     } else { /* CLOCK_BIG: date in red, the time, rings for food/fun/love, two little complications */
-        ck.date = th_text(scr, th->body, 0xFF4245, "");
+        /* Keep the classic Apple face's colors, but let Material You use its own semantic palette. */
+        bool material = th == &themes[TH_MATERIAL];
+        uint32_t date_ink = material ? th->accent : 0xFF4245;
+        uint32_t ring_ink[3] = {material ? th->accent : 0xFF375F, material ? th->good : 0x30D158,
+                                material ? th->dim : 0x3CD3FE};
+        uint32_t complication_ink[2] = {material ? th->accent : 0x0091FF, material ? th->good : 0x30D158};
+        ck.date = th_text(scr, th->body, date_ink, "");
         lv_obj_align(ck.date, LV_ALIGN_TOP_MID, 0, 62);
         ck.info = th_text(scr, th->digits, th->text, "");
         lv_obj_align(ck.info, LV_ALIGN_TOP_MID, 0, 100);
-        ck.arcs[0] = ring_arc(scr, 108, 11, 0xFF375F, 330);
-        ck.arcs[1] = ring_arc(scr, 80, 11, 0x30D158, 330);
-        ck.arcs[2] = ring_arc(scr, 52, 11, 0x3CD3FE, 330);
+        ck.arcs[0] = ring_arc(scr, 108, 11, ring_ink[0], 330);
+        ck.arcs[1] = ring_arc(scr, 80, 11, ring_ink[1], 330);
+        ck.arcs[2] = ring_arc(scr, 52, 11, ring_ink[2], 330);
         for (int i = 0; i < 2; i++) {
             lv_obj_t *c = th_box(scr, i ? 312 : 74, 292, 80, 80, LV_RADIUS_CIRCLE, th->panel);
-            ck.comp[i] = th_text(c, th->small, i ? 0x30D158 : 0x0091FF, "");
+            ck.comp[i] = th_text(c, th->small, complication_ink[i], "");
             lv_obj_center(ck.comp[i]);
         }
     }

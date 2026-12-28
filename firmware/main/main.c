@@ -28,6 +28,7 @@
 #include "phone.h"
 #include "profile.h"
 #include "mic.h"
+#include "weather.h"
 #include "voice.h"
 
 static const char *TAG = "keypet";
@@ -844,6 +845,7 @@ void app_main(void)
     xTaskCreate(sensors_task, "sensors", 4096, NULL, 5, NULL);
     xTaskCreate(audio_task, "audio", 4096, NULL, 6, NULL);
     ble_start();
+    weather_start(); /* direct Wi-Fi weather; settings are restored from NVS */
     ble_set_phone_type(phone_type()); /* apply the user's choice from NVS */
     debug_start();
 }

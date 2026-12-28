@@ -31,11 +31,12 @@ const theme_t themes[TH_COUNT] = {
                  .accent = 0xE6D8C3, .good = 0xE6D8C3, .grid = 0x5A3530, .mute = 0x8A6A60, .off = 0x4F2B26, .small = &font_diag_20, .body = &font_diag_28,
                  .digits = &font_diag_96, .big = &font_diag_56, .title = &font_diag_40, .tiny = &font_diag_16, .tiny_bold = &font_diag_16b, .button = &font_diag_20b, .caps = true, .radius = 0, .icons = ICONS_BLOCKS, .clock = CLOCK_BLOCKS,
                  .meter = METER_BLOCKS, .menu = MENU_LIST},
-    /* Material Design 3 Expressive: tonal surfaces, lilac primary, mint secondary, generous pill geometry. */
-    [TH_MATERIAL] = {.name = "MD3 Expressive", .bg = 0x111318, .text = 0xE2E2E9, .dim = 0xC4C6D0, .faint = 0x44464F, .panel = 0x292A32,
-                     .accent = 0xD0BCFF, .good = 0xB5E5C5, .small = &font_apple_20, .tiny = &font_apple_20, .tiny_bold = &font_apple_20,
+    /* Pixel Watch-inspired system: OLED black, layered graphite surfaces, cool blue focus and restrained mint status.
+       Keep the theme API shared with classic apps; individual screens are progressively migrated to this visual language. */
+    [TH_MATERIAL] = {.name = "Pixel Watch", .bg = 0x000000, .text = 0xF1F3F4, .dim = 0xAEB4BC, .faint = 0x34383F, .panel = 0x1B1F24,
+                     .accent = 0xA8C7FA, .good = 0x81C995, .small = &font_apple_20, .tiny = &font_apple_20, .tiny_bold = &font_apple_20,
                      .body = &font_apple_28, .digits = &font_apple_96, .big = &font_apple_28, .title = &font_apple_28,
-                     .caps = false, .radius = 28, .icons = ICONS_GLASS, .clock = CLOCK_BIG, .meter = METER_BAR, .menu = MENU_LIST},
+                     .caps = false, .radius = 32, .icons = ICONS_OUTLINE, .clock = CLOCK_BIG, .meter = METER_BAR, .menu = MENU_LIST},
 };
 
 const theme_t *th = &themes[TH_INSTRUMENT];

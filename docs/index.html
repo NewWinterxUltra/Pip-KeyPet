@@ -170,6 +170,16 @@ details p{margin:8px 0 0}
 
       <div class="cards">
         <div class="card wide">
+          <h3>Wi-Fi и погода</h3>
+          <p class="muted">Пип подключается к сети самостоятельно. Город и данные Wi-Fi сохраняются в памяти брелока; прогноз обновляется примерно раз в полчаса.</p>
+          <div class="fields">
+            <div><label for="weatherCity">Город латиницей</label><input id="weatherCity" maxlength="47" placeholder="Tallinn" autocomplete="off"></div>
+            <div><label for="weatherSsid">Название Wi-Fi сети</label><input id="weatherSsid" maxlength="32" placeholder="My Wi-Fi" autocomplete="off"></div>
+          </div>
+          <div style="margin-top:12px"><label for="weatherPassword">Пароль Wi-Fi</label><input id="weatherPassword" type="password" maxlength="64" autocomplete="new-password" placeholder="Пароль сети"></div>
+          <div class="row" style="margin-top:14px"><button class="main" id="saveWeather">Сохранить в Пипа</button><span class="saved" id="weatherState">Сохранено</span></div>
+        </div>
+        <div class="card wide">
           <h3>Бейдж</h3>
           <div class="badge">
             <div>
@@ -426,6 +436,13 @@ function fill() {
   $('needlink').textContent = 'Изменения сохраняются в самом брелоке сразу.';
 }
 const flashSaved = id => { $(id).classList.add('show'); setTimeout(() => $(id).classList.remove('show'), 1500); };
+$('saveWeather').onclick = async () => {
+  const city = clean($('weatherCity').value), ssid = clean($('weatherSsid').value), pass = $('weatherPassword').value.replace(/[|\n\r]/g, '');
+  if (!city || !ssid) { $('weatherState').textContent = 'Укажи город и сеть'; $('weatherState').classList.add('show'); return; }
+  $('weatherState').textContent = 'Отправляю настройки…'; $('weatherState').classList.add('show');
+  await send('weather|' + city + '|' + ssid + '|' + pass);
+  $('weatherState').textContent = 'Команда отправлена';
+};
 $('saveName').onclick = () => { send(`name ${clean($('first').value)}|${clean($('last').value)}|${clean($('org').value)}`); flashSaved('savedName'); };
 $('saveLinks').onclick = async () => {
   for (let i = 0; i < 4; i++) await send(`link ${i} ${clean($('ls' + i).value)}|${clean($('lh' + i).value)}|${clean($('lu' + i).value)}`);

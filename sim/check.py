@@ -275,7 +275,10 @@ def blob(img):  # ball is a filled dot; maze walls are only 4-5 px thick
            if all(w(x + dx, y + dy) for dx in (-2, 0, 2) for dy in (-2, 0, 2))]
     return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)) if pts else None
 held = "0:a0,0.6,0.8 0.1:H1 0.3:omaze"
-b0, b1 = blob(run(held, 0.9)[0]), blob(run(held + " 1.0:a0,0.9,0.43 2.0:a-0.4,0.82,0.4", 3.4)[0])
+# The board starts upright (0, 1, 0). Tilt down/right and hold long enough for
+# the app's slow hand-pose calibration to settle before measuring the ball.
+b0 = blob(run("0:a0,1,0 0.1:omaze", 1.2, "maze_still")[0])
+b1 = blob(run("0:a0,1,0 0.1:omaze 1.0:a-0.4,1.2,0", 5.0, "maze_tilted")[0])
 ok &= check("maze: tilt down, then right -> the ball rolls down and right",
             b0 is not None and b1 is not None and b1[1] > b0[1] + 30 and b1[0] > b0[0] + 30, (b0, b1))
 _, st = run(held + " 1.0:P", 1.4)
@@ -296,7 +299,7 @@ _, st = run("0.05:H1 0:a0,0,1 34:a0,0.6,0.8", 36)
 ok &= check("asleep: picked up (turned) wakes him", st["display"] == "1", st)
 _, st = run("0.05:H1 0.3:obadge", 36)
 ok &= check("the badge holds him awake", (st["display"], st["screen"]) == ("1", "badge"), st)
-img, st = run("0.3:Z", 40); img = img.convert("RGB")
+img, st = run("0.3:Z", 40, "updating"); img = img.convert("RGB")
 ok &= check("updating: the notice stays lit until the reset", st["display"] == "1" and img.getpixel((233, 140)) == (0, 0, 0) and max(img.crop((120, 170, 346, 210)).getdata()) > (200, 200, 200), st)
 for t in range(4):
     bad = []
@@ -423,7 +426,11 @@ ok &= check("voice: 16 sounds audible, ending, pitched right (voice_test)", r.re
 import wave, struct
 def loudness(events, secs, windows):
     path = os.path.join(tmp, "v.wav")
-    subprocess.run([sim, "--out", os.path.join(tmp, "v.png"), "--wav", path, "--secs", str(secs), "--events", events], check=True, capture_output=True)
+    try:
+        subprocess.run([sim, "--out", os.path.join(tmp, "voice.ppm"), "--wav", path, "--secs", str(secs), "--events", events],
+                       check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(f"pipsim audio render failed ({exc.returncode}): {exc.stderr.strip()}") from exc
     w = wave.open(path); d = struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes()))
     return [(sum(x * x for x in d[int(a * 16000):int(b * 16000)]) / max(1, int((b - a) * 16000))) ** .5 for a, b in windows]
 quiet, poked = loudness("0.5:d233,233 0.55:u", 1.0, [(0, .45), (.5, .8)])

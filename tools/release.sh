@@ -9,6 +9,8 @@ cd "$(dirname "$0")/.."
 source ~/esp/esp-idf/export.sh >/dev/null 2>&1 || true
 export KEYPET_PUBLIC=1 # nobody's private extras in it (private/)
 (cd firmware && idf.py -B build-release build >/dev/null)
+# Report flash/partition usage and the largest components on every release/CI build.
+(cd firmware && idf.py -B build-release size && idf.py -B build-release size-components)
 python3 - <<'EOF'
 import base64, json, os, re, subprocess, time
 build = "firmware/build-release"

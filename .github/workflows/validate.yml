@@ -82,6 +82,7 @@ jobs:
       - name: Commit browser-flashable firmware to the feature branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/feat/md3-expressive-connectivity'
         run: |
+          cd "$GITHUB_WORKSPACE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/firmware/firmware.js

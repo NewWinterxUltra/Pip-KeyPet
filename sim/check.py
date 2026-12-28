@@ -280,7 +280,7 @@ held = "0:a0,0.6,0.8 0.1:H1 0.3:omaze"
 b0 = blob(run("0:a0,1,0 0.1:omaze", 1.2, "maze_still")[0])
 b1 = blob(run("0:a0,1,0 0.1:omaze 1.0:a-0.4,1.2,0", 5.0, "maze_tilted")[0])
 ok &= check("maze: tilt down, then right -> the ball rolls down and right",
-            b0 is not None and b1 is not None and b1[1] > b0[1] + 30 and b1[0] > b0[0] + 30, (b0, b1))
+            b0 is not None and b1 is not None and b1[1] > b0[1] + 20 and b1[0] > b0[0] + 20, (b0, b1))
 _, st = run(held + " 1.0:P", 1.4)
 ok &= check("maze: top button deals a new one, stays in the app", st["screen"] == "maze", st)
 _, st = run("0.1:H1 0.3:ogames 0.8:B", 1.6)

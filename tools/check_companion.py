@@ -57,6 +57,9 @@ check("contact paging and dialing use the same filtered phone rows", android.cou
 check("Android opens the system dialer, not a direct call", "Intent.ACTION_DIAL" in android and "Intent.ACTION_CALL" not in android)
 check("contacts protocol is documented", "CONTACTS_BEGIN" in doc and "CMD CONTACTS" in doc and "CMD DIAL" in doc)
 check("Windows says calls are unavailable", "calls are not available on Windows" in windows)
+check("Pixel Watch theme is selectable", '.name = "Pixel Watch"' in read("ui/theme.c") and '[TH_MATERIAL]' in read("ui/theme.c") and 'if (!themes[i].hidden)' in read("ui/apps.c"))
+clock = read("ui/apps.c")
+check("Pixel Watch clock uses Material semantic colors", "bool material = th == &themes[TH_MATERIAL]" in clock and "material ? th->accent" in clock and "material ? th->good" in clock)
 
 ver = re.search(r'PROJECT_VER "([^"]+)"', read("firmware/CMakeLists.txt")).group(1)
 bundle = read("docs/firmware/firmware.js")

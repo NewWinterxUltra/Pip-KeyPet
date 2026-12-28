@@ -1,0 +1,5 @@
+# Project-level declaration makes this option visible while the component
+# manager evaluates LVGL's conditional FreeType dependency.
+config LV_USE_FREETYPE
+    bool
+    default n

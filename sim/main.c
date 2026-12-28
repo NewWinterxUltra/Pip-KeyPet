@@ -227,7 +227,7 @@ int main(int argc, char **argv)
         int want = (int)((int64_t)t * 16000 / 1000) - audio_n; /* the voice, in step with the frames */
         if (want > 0 && audio_n + want <= (int)(sizeof audio / 2)) voice_render(audio + audio_n, want), audio_n += want;
         busy += (double)(clock() - c0) / CLOCKS_PER_SEC;
-        if (!png || f == frames) {
+        if ((!png && !ppm) || f == frames) {
             to_rgb();
             fwrite(rgb, 1, sizeof rgb, ff);
         }

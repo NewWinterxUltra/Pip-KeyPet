@@ -190,7 +190,7 @@ int main(int argc, char **argv)
     if (ppm) {
         ff = fopen(out, "wb");
         if (!ff) { perror(out); return 1; }
-        fprintf(ff, "P6\\n%d %d\\n255\\n", S, S);
+        fprintf(ff, "P6\n%d %d\n255\n", S, S);
     } else {
         const char *vf = ext && !strcmp(ext, ".gif") ? "-vf \"split[a][b];[a]palettegen[p];[b][p]paletteuse\""
                          : png                      ? "-frames:v 1 -c:v png -f image2 -update 1"

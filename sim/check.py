@@ -9,7 +9,7 @@ sim = sys.argv[1] if len(sys.argv) > 1 else "build/pipsim"
 tmp = tempfile.mkdtemp()
 
 def run(events, secs=1.5, name="x"):
-    path = os.path.join(tmp, name + ".png")
+    path = os.path.join(tmp, name + ".ppm")
     try:
         out = subprocess.run([sim, "--out", path, "--secs", str(secs), "--events", events],
                              check=True, capture_output=True, text=True).stdout

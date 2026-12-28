@@ -5,6 +5,9 @@ on:
     branches: ["main", "feat/**"]
   pull_request:
 
+permissions:
+  contents: write
+
 jobs:
   simulator:
     runs-on: ubuntu-24.04
@@ -76,6 +79,18 @@ jobs:
         run: |
           . /opt/esp/idf/export.sh >/dev/null
           ../tools/release.sh
+      - name: Commit browser-flashable firmware to the feature branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/md3-expressive-connectivity'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/firmware/firmware.js
+          if git diff --cached --quiet; then
+            echo "Browser firmware is already current."
+          else
+            git commit -m "Build browser-flashable firmware"
+            git push
+          fi
       - name: Upload browser-flashable firmware
         uses: actions/upload-artifact@v4
         with:

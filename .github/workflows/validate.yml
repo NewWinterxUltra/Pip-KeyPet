@@ -60,3 +60,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check shared protocol and source files
         run: python3 tools/check_companion.py --source-only
+
+  firmware:
+    runs-on: ubuntu-24.04
+    container:
+      image: espressif/idf:v5.5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Build ESP32-S3 firmware with ESP-IDF 5.5
+        working-directory: firmware
+        env:
+          KEYPET_PUBLIC: "1"
+        run: idf.py -B build-ci build

@@ -4,6 +4,8 @@ on:
   push:
     branches: ["main", "feat/**"]
   pull_request:
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -56,6 +58,12 @@ jobs:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: bash ./gradlew --no-daemon assembleDebug
+      - name: Upload Pip Link APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pip-Link-Android
+          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
   companion-protocol:
     runs-on: ubuntu-24.04
@@ -113,3 +121,21 @@ jobs:
             git commit -m "Build browser-flashable firmware"
             git push
           fi
+
+  publish-android:
+    needs: android
+    if: github.event_name == 'release' && github.event.action == 'published'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download Pip Link APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Pip-Link-Android
+          path: release-assets
+      - name: Attach Pip Link APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/app-debug.apk

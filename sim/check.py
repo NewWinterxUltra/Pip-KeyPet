@@ -6,7 +6,8 @@ import os, re, subprocess, sys, tempfile
 from PIL import Image
 
 sim = sys.argv[1] if len(sys.argv) > 1 else "build/pipsim"
-tmp = tempfile.mkdtemp()
+tmp = os.environ.get("PIPSIM_ARTIFACT_DIR", tempfile.mkdtemp())
+os.makedirs(tmp, exist_ok=True)
 
 def run(events, secs=1.5, name="x"):
     path = os.path.join(tmp, name + ".ppm")

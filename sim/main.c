@@ -185,14 +185,22 @@ int main(int argc, char **argv)
 
     const char *ext = strrchr(out, '.');
     bool png = ext && !strcmp(ext, ".png");
-    const char *vf = ext && !strcmp(ext, ".gif") ? "-vf \"split[a][b];[a]palettegen[p];[b][p]paletteuse\""
-                     : png                      ? "-frames:v 1 -c:v png -f image2 -update 1"
-                                                : "-pix_fmt yuv420p";
-    char cmd[1024];
-    snprintf(cmd, sizeof cmd, "ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r %d -i - %s \"%s\"", S, S,
-             fps, vf, out);
-    FILE *ff = popen(cmd, "wb");
-    if (!ff) { perror("ffmpeg"); return 1; }
+    bool ppm = ext && !strcmp(ext, ".ppm");
+    FILE *ff = NULL;
+    if (ppm) {
+        ff = fopen(out, "wb");
+        if (!ff) { perror(out); return 1; }
+        fprintf(ff, "P6\\n%d %d\\n255\\n", S, S);
+    } else {
+        const char *vf = ext && !strcmp(ext, ".gif") ? "-vf \\"split[a][b];[a]palettegen[p];[b][p]paletteuse\\""
+                         : png                      ? "-frames:v 1 -c:v png -f image2 -update 1"
+                                                    : "-pix_fmt yuv420p";
+        char cmd[1024];
+        snprintf(cmd, sizeof cmd, "ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r %d -i - %s \\"%s\\"", S, S,
+                 fps, vf, out);
+        ff = popen(cmd, "wb");
+        if (!ff) { perror("ffmpeg"); return 1; }
+    }
 
     int frames = (int)lroundf(secs * fps);
     char *save = NULL, *ev = events ? strtok_r(events, " ", &save) : NULL;
@@ -245,5 +253,6 @@ int main(int argc, char **argv)
            in.mood, in.reaction, in.steps, in.face_down, in.asleep, in.auto_mood, shell_where(), theme_index(),
            *fake_phone_last() ? fake_phone_last() : "-", fake_phone_shots(), pip_mood_name(base), why.kind, why.which, pip_display_on(), pip_eco_on(), pip_mic_wanted(),
            fake_host_report());
+    if (ppm) return fclose(ff) ? 1 : 0;
     return pclose(ff) ? 1 : 0;
 }

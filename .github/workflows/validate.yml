@@ -58,11 +58,14 @@ jobs:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: bash ./gradlew --no-daemon assembleDebug
+      - name: Prepare installable Pip Link APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk Pip-Link-Android.apk
+        working-directory: apps/android
       - name: Upload Pip Link APK
         uses: actions/upload-artifact@v4
         with:
           name: Pip-Link-Android
-          path: apps/android/app/build/outputs/apk/debug/app-debug.apk
+          path: apps/android/Pip-Link-Android.apk
           if-no-files-found: error
 
   companion-protocol:
@@ -138,4 +141,4 @@ jobs:
       - name: Attach Pip Link APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: release-assets/app-debug.apk
+          files: release-assets/Pip-Link-Android.apk

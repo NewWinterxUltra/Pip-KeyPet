@@ -26,6 +26,7 @@
 #include "profile.h"
 #include "phone.h"
 #include "shell.h"
+#include "weather.h"
 #include "theme.h"
 #include "shell.h"
 #include <stdio.h>
@@ -224,6 +225,18 @@ static void field(char *dst, size_t n, char **s) /* the next "|"-separated field
 
 static void command(char *line)
 {
+    /* weather|city|ssid|password: pipe fields preserve spaces in Wi-Fi credentials */
+    if (!strncmp(line, "weather|", 8)) {
+        char *p = line + 8, *a = strchr(p, '|');
+        if (!a) { put("@W error format\n"); return; } *a++ = 0;
+        char *b = strchr(a, '|');
+        if (!b) { put("@W error format\n"); return; } *b++ = 0;
+        char *end = strpbrk(b, "\r\n"); if (end) *end = 0;
+        if (!weather_configure(p, a, b)) put("@W error invalid\n");
+        else { weather_start(); put("@W saved\n"); }
+        return;
+    }
+
     /* the profile, with spaces in it: name first|last|org, link i service|handle|url (an empty url clears it) */
     if (!strncmp(line, "name ", 5) || !strncmp(line, "link ", 5)) {
         char *s = line + 5;

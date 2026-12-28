@@ -73,4 +73,10 @@ jobs:
         working-directory: firmware
         env:
           KEYPET_PUBLIC: "1"
-        run: . /opt/esp/idf/export.sh >/dev/null && idf.py -B build-ci build
+        run: . /opt/esp/idf/export.sh >/dev/null && ../tools/release.sh
+      - name: Upload browser-flashable firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: pip-firmware
+          path: docs/firmware/firmware.js
+          if-no-files-found: error

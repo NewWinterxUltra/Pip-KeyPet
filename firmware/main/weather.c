@@ -20,7 +20,7 @@ static volatile bool configured, connected;
 static pip_weather_t current;
 static char response[4096];
 static int response_len;
-static bool net_started;
+static bool net_started, started;
 
 static void save_config(void) {
     nvs_handle_t h;
@@ -117,6 +117,7 @@ static void weather_task(void *arg) {
     }
 }
 void weather_start(void) {
+    if (started) return;
     nvs_handle_t h;
     if (nvs_open("keypet",NVS_READONLY,&h)==ESP_OK) {
         size_t n=sizeof city; nvs_get_str(h,"w_city",city,&n);
@@ -140,6 +141,6 @@ void weather_start(void) {
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA,&cfg));
     ESP_ERROR_CHECK(esp_wifi_start());
-    net_started=true;
+    net_started=true; started=true;
     xTaskCreate(weather_task,"weather",6144,NULL,3,NULL);
 }

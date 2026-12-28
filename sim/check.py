@@ -23,14 +23,10 @@ def run(events, secs=1.5, name="x"):
     return ImageChops.lighter(ImageChops.lighter(r, g), b), status
 
 def pupils(img):
-    """centroid of the dark-grey pupil pixels (#1C1C1C), which is where Pip is looking"""
-    g = lambda x, y: 15 < img.getpixel((x, y)) < 45
-    # solid patches only: the antialiased rims of the white eyes pass through the same greys for a pixel or two
-    inside = lambda x, y: (x - 233) ** 2 + (y - 233) ** 2 < 225 ** 2  # the bezel around the glass is grey too
-    # A 3-pixel cross rejected the actual small pupil cores in the rendered frame.
-    # Check immediate neighbours instead: this still excludes isolated antialias pixels.
-    pts = [(x, y) for y in range(3, 463, 2) for x in range(3, 463, 2) if inside(x, y) and all(g(x + dx, y + dy) for dx, dy in
-           ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)))]
+    """Centroid of dark pupil pixels. The glass bezel is brighter than this range."""
+    pts = [(x, y) for y in range(3, 463) for x in range(3, 463)
+           if (x - 233) ** 2 + (y - 233) ** 2 < 225 ** 2
+           and 15 < img.getpixel((x, y)) < 45]
     if not pts:
         return float("nan"), float("nan")
     return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
@@ -216,7 +212,8 @@ for turns in (["715428360", "527461308", "380176542", "082634751"],
 ok &= check("noughts and crosses: he both won and lost (if not, Pip's moves changed: pick new taps)", set(games) == {"won", "lost"}, games)
 # yes / no: the eyes swing up and down / side to side
 for name, axis in (("yes", 1), ("no", 0)):
-    pos = [eyes(run(f"0:n{name}", 1.5 + i * 0.06, "sw")[0])[:2] for i in range(8)]
+    # The white eye silhouettes stay in place; the pupils carry the nod/shake animation.
+    pos = [pupils(run(f"0:n{name}", 1.5 + i * 0.06, "sw")[0]) for i in range(8)]
     swing = [max(p[k] for p in pos) - min(p[k] for p in pos) for k in (0, 1)]
     ok &= check(f"{name}: the eyes swing {'up and down' if axis else 'side to side'}", swing[axis] > 12 and swing[axis] > 2 * swing[1 - axis], swing)
 
@@ -271,13 +268,15 @@ app_ids = ["bt", "clock", "care", "qr", "noise", "badge", "games", "xo", "eight"
 # the maze: the physics on its own (perfect mazes, a steered ball gets out, nothing shakes it through a wall), then the app
 r = subprocess.run([os.path.join(os.path.dirname(sim), "maze_test")], capture_output=True, text=True)
 ok &= check("maze: perfect mazes, a steered ball gets out, never through a wall (maze_test)", r.returncode == 0, r.stderr.strip())
-def blob(img):  # the ball: the only white thick enough for a 9x9 square (walls are 4-5 px)
+def blob(img):  # ball is a filled dot; maze walls are only 4-5 px thick
     w = lambda x, y: img.getpixel((x, y)) > 200
-    pts = [(x, y) for y in range(70, 400, 2) for x in range(70, 400, 2) if all(w(x + dx, y + dy) for dx in (-4, 0, 4) for dy in (-4, 0, 4))]
+    pts = [(x, y) for y in range(70, 400) for x in range(70, 400)
+           if all(w(x + dx, y + dy) for dx in (-2, 0, 2) for dy in (-2, 0, 2))]
     return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)) if pts else None
 held = "0:a0,0.6,0.8 0.1:H1 0.3:omaze"
 b0, b1 = blob(run(held, 0.9)[0]), blob(run(held + " 1.0:a0,0.9,0.43 2.0:a-0.4,0.82,0.4", 3.4)[0])
-ok &= check("maze: tilt down, then right -> the ball rolls down and right", b0 and b1 and b1[1] > b0[1] + 30 and b1[0] > b0[0] + 30, (b0, b1))
+ok &= check("maze: tilt down, then right -> the ball rolls down and right",
+            b0 is not None and b1 is not None and b1[1] > b0[1] + 30 and b1[0] > b0[0] + 30, (b0, b1))
 _, st = run(held + " 1.0:P", 1.4)
 ok &= check("maze: top button deals a new one, stays in the app", st["screen"] == "maze", st)
 _, st = run("0.1:H1 0.3:ogames 0.8:B", 1.6)

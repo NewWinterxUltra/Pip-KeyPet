@@ -71,6 +71,7 @@ check("Wi-Fi reconnect is attempted after disconnect", "WIFI_EVENT_STA_DISCONNEC
 check("first-time weather setup starts Wi-Fi without reboot", "weather_start();" in weather[weather.index("configured=true;"):weather.index("return true;", weather.index("configured=true;"))])
 check("weather refresh resumes promptly after Wi-Fi reconnect", "for (int i=0; i<1800 && connected; i++)" in weather and "vTaskDelay(pdMS_TO_TICKS(1000))" in weather)
 check("weather readings are copied safely between task and UI", "taskENTER_CRITICAL(&weather_mux)" in weather and "taskEXIT_CRITICAL(&weather_mux)" in weather)
+check("configured city remains visible before the first forecast", 'snprintf(current.city, sizeof current.city, "%s", city)' in weather and 'data.city[0] ? data.city : "город не настроен"' in ui)
 check("debug interface accepts city and Wi-Fi credentials", '"weather|"' in debug and "weather_configure(p, a, b)" in debug)
 check("flash panel waits for device acknowledgement", "weatherAck" in panel and "Сначала подключи Пипа" in panel)
 ui = read("ui/apps.c")

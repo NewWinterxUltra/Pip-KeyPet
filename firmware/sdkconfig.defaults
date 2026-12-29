@@ -63,3 +63,7 @@ CONFIG_BT_CTRL_LPCLK_SEL_MAIN_XTAL=y
 CONFIG_BT_CTRL_MAIN_XTAL_PU_DURING_LIGHT_SLEEP=y
 # keep the CPU powered in light sleep: its retention buffer costs internal RAM
 # CONFIG_PM_POWER_DOWN_CPU_IN_LIGHT_SLEEP is not set
+
+# HTTPS weather requests validate the server certificate using the ESP-IDF trust bundle.
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y

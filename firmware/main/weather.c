@@ -54,6 +54,10 @@ bool weather_configure(const char *c, const char *s, const char *p) {
         memcpy(city,old_city,sizeof city); memcpy(ssid,old_ssid,sizeof ssid); memcpy(password,old_password,sizeof password);
         return false;
     }
+    taskENTER_CRITICAL(&weather_mux);
+    current.valid = false;
+    snprintf(current.city, sizeof current.city, "%s", city);
+    taskEXIT_CRITICAL(&weather_mux);
     configured=true;
     if (net_started) {
         esp_wifi_disconnect();
@@ -163,6 +167,9 @@ void weather_start(void) {
     }
     configured=city[0]&&ssid[0];
     if (!configured) return;
+    taskENTER_CRITICAL(&weather_mux);
+    snprintf(current.city, sizeof current.city, "%s", city);
+    taskEXIT_CRITICAL(&weather_mux);
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_create_default_wifi_sta();

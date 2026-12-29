@@ -1514,6 +1514,7 @@ static void weather_refresh(lv_timer_t *timer)
     pip_weather_t data;
     weather_get(&data);
     if (!data.valid) {
+        lv_label_set_text(wu.city, data.city[0] ? data.city : "город не настроен");
         lv_label_set_text(wu.temp, "--°");
         lv_label_set_text(wu.condition, "нет свежих данных");
         lv_label_set_text(wu.humidity, "ВЛАЖНОСТЬ  --");

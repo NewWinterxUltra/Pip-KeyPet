@@ -84,6 +84,9 @@ check("weather screen uses the large watch-face numeral font", "wu.temp = th_tex
 check("weather fetch uses a stable city snapshot", "memcpy(name, city, sizeof name)" in weather and "url_city(name, encoded" in weather)
 check("weather drops responses for superseded settings", "config_generation++" in weather and "generation == config_generation" in weather)
 check("weather settings are persisted before publishing to the task", weather.index("save_config(next_city, next_ssid, next_password)") < weather.index("memcpy(city, next_city, sizeof city)"))
+check("Wi-Fi reconfiguration rolls NVS back if the driver rejects settings", "save_config(old_city, old_ssid, old_password)" in weather and weather.index("esp_wifi_set_config") < weather.index("memcpy(city, next_city, sizeof city)"))
+check("Wi-Fi reconnect has one owner for the disconnect path", "err = esp_wifi_disconnect();" in weather and weather.index("esp_wifi_disconnect();") < weather.index("esp_wifi_connect();", weather.index("err = esp_wifi_disconnect();")))
+check("weather API failures retry in one minute", "int wait_seconds = updated ? 1800 : 60" in weather and "retrying in one minute" in weather)
 
 ver = re.search(r'PROJECT_VER "([^"]+)"', read("firmware/CMakeLists.txt")).group(1)
 bundle = read("docs/firmware/firmware.js")

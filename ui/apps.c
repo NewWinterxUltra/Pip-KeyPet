@@ -1514,11 +1514,14 @@ static void weather_refresh(lv_timer_t *timer)
     pip_weather_t data;
     weather_get(&data);
     if (!data.valid) {
-        lv_label_set_text(wu.city, data.city[0] ? data.city : "город не настроен");
+        bool configured = data.city[0] != 0;
+        lv_label_set_text(wu.city, configured ? data.city : "Погода");
         lv_label_set_text(wu.temp, "--°");
-        lv_label_set_text(wu.condition, "нет свежих данных");
+        lv_label_set_text(wu.condition, configured ? "ожидаю прогноз" : "нужна настройка");
         lv_label_set_text(wu.humidity, "ВЛАЖНОСТЬ  --");
-        lv_label_set_text(wu.status, "Пип обновит прогноз при подключении к Wi-Fi");
+        lv_label_set_text(wu.status, configured
+            ? "Проверь Wi-Fi: Пип получит данные самостоятельно"
+            : "Укажи город и Wi-Fi в панели прошивки");
         return;
     }
     lv_label_set_text_fmt(wu.temp, "%.0f°", (double)data.temperature_c);

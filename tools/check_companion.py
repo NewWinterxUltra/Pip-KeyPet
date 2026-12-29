@@ -72,6 +72,11 @@ check("first-time weather setup starts Wi-Fi without reboot", "weather_start();"
 check("weather refresh resumes promptly after Wi-Fi reconnect", "for (int i=0; i<1800 && connected; i++)" in weather and "vTaskDelay(pdMS_TO_TICKS(1000))" in weather)
 check("debug interface accepts city and Wi-Fi credentials", '"weather|"' in debug and "weather_configure(p, a, b)" in debug)
 check("flash panel waits for device acknowledgement", "weatherAck" in panel and "Сначала подключи Пипа" in panel)
+ui = read("ui/apps.c")
+firmware_cmake = read("firmware/main/CMakeLists.txt")
+check("Pip has a live on-device weather screen", "static void weather_open" in ui and "weather_get(&data)" in ui and "lv_timer_create(weather_refresh, 5000" in ui)
+check("weather UI is firmware-only and simulator-safe", "#ifdef KEYPET_FIRMWARE" in ui and "KEYPET_FIRMWARE=1" in firmware_cmake)
+check("weather screen translates Open-Meteo condition codes", "weather_condition(int code)" in ui and "гроза" in ui and "снег" in ui)
 
 ver = re.search(r'PROJECT_VER "([^"]+)"', read("firmware/CMakeLists.txt")).group(1)
 bundle = read("docs/firmware/firmware.js")

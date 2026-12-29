@@ -321,7 +321,7 @@ const fw = window.PIP_FIRMWARE;
 $('fwinfo').textContent = fw ? `В панели прошивка ${fw.version} от ${fw.built}.` : 'Файл прошивки не найден (docs/firmware/firmware.js).';
 
 /* ---------- the link: a USB serial port (Web Serial) or Bluetooth ---------- */
-let port = null, reader = null, ble = null, bleq = Promise.resolve(), alive = 0, cfg = null;
+let port = null, reader = null, ble = null, bleq = Promise.resolve(), alive = 0, cfg = null, weatherAck = null;
 const enc = new TextEncoder();
 async function send(c) {
   if (port && port.writable) { const w = port.writable.getWriter(); await w.write(enc.encode(c + '\n')); w.releaseLock(); }
@@ -334,7 +334,7 @@ function onLine(l) {
     $('mood').textContent = s.m;
     $('bat').textContent = s.bat >= 0 ? `${s.bat}%${s.ch ? ' · заряжается' : ''}` : '—';
   } else if (l.startsWith('@C ')) { cfg = JSON.parse(l.slice(3)); fill(); }
-  else if (l.startsWith('@W ')) { $('weatherState').textContent = l.slice(3); $('weatherState').classList.add('show'); }
+  else if (l.startsWith('@W ')) { const message = l.slice(3); $('weatherState').textContent = message; $('weatherState').classList.add('show'); if (weatherAck) { weatherAck(message); weatherAck = null; } }
   else if (l.startsWith('@B ') && batRows) {
     if (l === '@B end') {
       const csv = 'seq,uptime_s,mv,percent,charging,usb,eco,screen_lit_percent\n' + batRows.map(r => {
@@ -438,11 +438,25 @@ function fill() {
 }
 const flashSaved = id => { $(id).classList.add('show'); setTimeout(() => $(id).classList.remove('show'), 1500); };
 $('saveWeather').onclick = async () => {
-  const city = clean($('weatherCity').value), ssid = clean($('weatherSsid').value), pass = $('weatherPassword').value.replace(/[|\n\r]/g, '');
+  const city = $('weatherCity').value.trim(), ssid = $('weatherSsid').value.trim();
+  const pass = $('weatherPassword').value.replace(/[|\n\r]/g, '');
   if (!city || !ssid) { $('weatherState').textContent = 'Укажи город и сеть'; $('weatherState').classList.add('show'); return; }
-  $('weatherState').textContent = 'Отправляю настройки…'; $('weatherState').classList.add('show');
-  await send('weather|' + city + '|' + ssid + '|' + pass);
-  $('weatherState').textContent = 'Команда отправлена';
+  if (!/^[A-Za-z0-9 .'-]{1,47}$/.test(city)) { $('weatherState').textContent = 'Город укажи латиницей'; $('weatherState').classList.add('show'); return; }
+  if (ssid.length > 32 || pass.length > 64) { $('weatherState').textContent = 'Проверь длину данных Wi-Fi'; $('weatherState').classList.add('show'); return; }
+  if (!port && !ble) { $('weatherState').textContent = 'Сначала подключи Пипа'; $('weatherState').classList.add('show'); return; }
+  $('saveWeather').disabled = true;
+  $('weatherState').textContent = 'Сохраняю настройки в Пипа…'; $('weatherState').classList.add('show');
+  try {
+    const reply = await new Promise(async (resolve, reject) => {
+      const timeout = setTimeout(() => { if (weatherAck) weatherAck = null; reject(new Error('Нет ответа от Пипа')); }, 20000);
+      weatherAck = message => { clearTimeout(timeout); resolve(message); };
+      try { await send('weather|' + city + '|' + ssid + '|' + pass); }
+      catch (error) { clearTimeout(timeout); weatherAck = null; reject(error); }
+    });
+    $('weatherState').textContent = reply;
+  } catch (error) {
+    $('weatherState').textContent = error.message || 'Не удалось отправить настройки';
+  } finally { $('saveWeather').disabled = false; }
 };
 $('saveName').onclick = () => { send(`name ${clean($('first').value)}|${clean($('last').value)}|${clean($('org').value)}`); flashSaved('savedName'); };
 $('saveLinks').onclick = async () => {

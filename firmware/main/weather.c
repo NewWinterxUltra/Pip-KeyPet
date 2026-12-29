@@ -135,7 +135,10 @@ static void weather_task(void *arg) {
         if (configured && connected) {
             if (fetch_weather()) ESP_LOGI(TAG,"weather updated for %s: %.1f C, humidity %d%%",current.city,current.temperature_c,current.humidity_pct);
             else ESP_LOGW(TAG,"weather update failed; keeping last successful reading");
-            vTaskDelay(pdMS_TO_TICKS(30*60*1000));
+            /* Wake promptly after a lost/re-established connection instead of
+               sleeping through the entire 30-minute refresh interval. */
+            for (int i=0; i<1800 && connected; i++)
+                vTaskDelay(pdMS_TO_TICKS(1000));
         } else vTaskDelay(pdMS_TO_TICKS(3000));
     }
 }

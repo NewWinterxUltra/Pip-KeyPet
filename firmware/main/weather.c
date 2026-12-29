@@ -23,14 +23,20 @@ static char response[4096];
 static int response_len;
 static bool net_started, started;
 
-static void save_config(void) {
+static bool save_config(void) {
     nvs_handle_t h;
-    if (nvs_open("keypet", NVS_READWRITE, &h) != ESP_OK) return;
-    nvs_set_str(h, "w_city", city);
-    nvs_set_str(h, "w_ssid", ssid);
-    nvs_set_str(h, "w_pass", password);
-    nvs_commit(h);
+    esp_err_t err = nvs_open("keypet", NVS_READWRITE, &h);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "cannot open settings storage: %s", esp_err_to_name(err));
+        return false;
+    }
+    err = nvs_set_str(h, "w_city", city);
+    if (err == ESP_OK) err = nvs_set_str(h, "w_ssid", ssid);
+    if (err == ESP_OK) err = nvs_set_str(h, "w_pass", password);
+    if (err == ESP_OK) err = nvs_commit(h);
     nvs_close(h);
+    if (err != ESP_OK) ESP_LOGE(TAG, "cannot save Wi-Fi/weather settings: %s", esp_err_to_name(err));
+    return err == ESP_OK;
 }
 bool weather_configure(const char *c, const char *s, const char *p) {
     if (!c || !s || !p || !*c || !*s || strlen(c) >= sizeof city || strlen(s) >= sizeof ssid || strlen(p) >= sizeof password) return false;

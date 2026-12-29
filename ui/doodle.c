@@ -177,6 +177,18 @@ static float glyph(int icon, float x, float y)
         float rays = fminf(segment(x, y, 0, -22, 0, -40, 4), fminf(segment(x, y, -10, -20, -24, -34, 4), segment(x, y, 10, -20, 24, -34, 4)));
         return fminf(body, rays);
     }
+    case ICON_WEATHER: { /* sun behind a compact cloud */
+        float sun = ring(x - 20, y - 20, 12, 4);
+        for (int i = 0; i < 8; i++) {
+            float a = i * 0.785398163f, cs = cosf(a), sn = sinf(a);
+            sun = fminf(sun, segment(x, y, -20 + cs * 18, -20 + sn * 18,
+                                     -20 + cs * 25, -20 + sn * 25, 2.8f));
+        }
+        float cloud = fminf(circle(x, y, -18, 8, 15),
+                      fminf(circle(x, y, 0, -1, 21), circle(x, y, 19, 9, 14)));
+        cloud = fminf(cloud, box(x, y + 13, 34, 12, 10));
+        return fminf(sun, cloud);
+    }
     case ICON_BT: { /* the Bluetooth rune, one stroke */
         static const float p[6][2] = {{-17, -14}, {17, 16}, {0, 32}, {0, -32}, {17, -16}, {-17, 14}};
         float d = 1e9f;

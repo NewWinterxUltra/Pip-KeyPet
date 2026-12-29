@@ -52,8 +52,38 @@ bool weather_configure(const char *c, const char *s, const char *p) {
     snprintf(next_city, sizeof next_city, "%s", c);
     snprintf(next_ssid, sizeof next_ssid, "%s", s);
     snprintf(next_password, sizeof next_password, "%s", p);
-    /* Persist the complete candidate before publishing it to the Wi-Fi task. */
+    char old_ssid[sizeof ssid] = {0}, old_password[sizeof password] = {0}, old_city[sizeof city] = {0};
+    taskENTER_CRITICAL(&weather_mux);
+    memcpy(old_city, city, sizeof old_city);
+    memcpy(old_ssid, ssid, sizeof old_ssid);
+    memcpy(old_password, password, sizeof old_password);
+    taskEXIT_CRITICAL(&weather_mux);
+
+    /* Persist first. If the running Wi-Fi driver rejects the candidate, roll
+       storage back and leave the task's published configuration untouched. */
     if (!save_config(next_city, next_ssid, next_password)) return false;
+    if (net_started) {
+        wifi_config_t cfg = {0};
+        memcpy(cfg.sta.ssid, next_ssid, strlen(next_ssid));
+        memcpy(cfg.sta.password, next_password, strlen(next_password));
+        cfg.sta.threshold.authmode = next_password[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
+        esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &cfg);
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "cannot apply updated Wi-Fi settings: %s", esp_err_to_name(err));
+            if (!save_config(old_city, old_ssid, old_password))
+                ESP_LOGE(TAG, "could not roll back rejected weather settings in NVS");
+            return false;
+        }
+        connected = false;
+        /* The disconnect event owns the normal reconnect path. Calling connect
+           immediately as well can race that event and produce WIFI_STATE errors. */
+        err = esp_wifi_disconnect();
+        if (err != ESP_OK) {
+            err = esp_wifi_connect(); /* not connected yet: there may be no disconnect event */
+            if (err != ESP_OK && err != ESP_ERR_WIFI_CONN && err != ESP_ERR_WIFI_STATE)
+                ESP_LOGW(TAG, "Wi-Fi reconnect request failed: %s", esp_err_to_name(err));
+        }
+    }
     taskENTER_CRITICAL(&weather_mux);
     memcpy(city, next_city, sizeof city);
     memcpy(ssid, next_ssid, sizeof ssid);
@@ -63,23 +93,8 @@ bool weather_configure(const char *c, const char *s, const char *p) {
     memcpy(current.city, next_city, sizeof current.city);
     taskEXIT_CRITICAL(&weather_mux);
     configured = true;
-    if (net_started) {
-        wifi_config_t cfg={0};
-        memcpy(cfg.sta.ssid, next_ssid, strlen(next_ssid));
-        memcpy(cfg.sta.password, next_password, strlen(next_password));
-        cfg.sta.threshold.authmode = next_password[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
-        esp_err_t err = esp_wifi_set_config(WIFI_IF_STA,&cfg);
-        if (err == ESP_OK) {
-            esp_wifi_disconnect();
-            esp_wifi_connect();
-        } else {
-            ESP_LOGE(TAG,"cannot apply updated Wi-Fi settings: %s",esp_err_to_name(err));
-            return false;
-        }
-    } else {
-        /* The first configuration often arrives from the companion after boot.
-           Start the station now; otherwise settings would be saved but Wi-Fi
-           would remain off until the next reboot. */
+    if (!net_started) {
+        /* First configuration arrives after boot: start the station now. */
         weather_start();
     }
     return true;
@@ -163,15 +178,19 @@ static void weather_task(void *arg) {
     (void)arg;
     for (;;) {
         if (configured && connected) {
-            if (fetch_weather()) {
+            bool updated = fetch_weather();
+            if (updated) {
                 pip_weather_t snapshot;
                 weather_get(&snapshot);
                 ESP_LOGI(TAG,"weather updated for %s: %.1f C, humidity %d%%",snapshot.city,snapshot.temperature_c,snapshot.humidity_pct);
+            } else {
+                ESP_LOGW(TAG,"weather update failed; retrying in one minute");
             }
-            else ESP_LOGW(TAG,"weather update failed; keeping last successful reading");
-            /* Wake promptly after a lost/re-established connection instead of
-               sleeping through the entire 30-minute refresh interval. */
-            for (int i=0; i<1800 && connected; i++)
+            /* Retry transient API/city failures quickly; successful forecasts
+               keep the normal 30-minute cadence. A disconnect always interrupts
+               either wait so the next connection can trigger a fresh request. */
+            int wait_seconds = updated ? 1800 : 60;
+            for (int i = 0; i < wait_seconds && connected; i++)
                 vTaskDelay(pdMS_TO_TICKS(1000));
         } else vTaskDelay(pdMS_TO_TICKS(3000));
     }

@@ -20,6 +20,7 @@ static char city[48], ssid[33], password[65];
 static volatile bool configured, connected;
 static pip_weather_t current;
 static portMUX_TYPE weather_mux = portMUX_INITIALIZER_UNLOCKED;
+static uint32_t config_generation;
 static char response[4096];
 static int response_len;
 static bool net_started, started;
@@ -58,6 +59,7 @@ bool weather_configure(const char *c, const char *s, const char *p) {
     memcpy(ssid, next_ssid, sizeof ssid);
     memcpy(password, next_password, sizeof password);
     current.valid = false;
+    config_generation++;
     memcpy(current.city, next_city, sizeof current.city);
     taskEXIT_CRITICAL(&weather_mux);
     configured = true;
@@ -125,8 +127,10 @@ static void url_city(const char *name, char *out,size_t cap) {
 }
 static bool fetch_weather(void) {
     char name[sizeof city], encoded[160],url[512]; cJSON *geo=NULL,*forecast=NULL;
+    uint32_t generation;
     taskENTER_CRITICAL(&weather_mux);
     memcpy(name, city, sizeof name);
+    generation = config_generation;
     taskEXIT_CRITICAL(&weather_mux);
     if (!name[0]) return false;
     url_city(name, encoded,sizeof encoded);
@@ -147,7 +151,9 @@ static bool fetch_weather(void) {
     bool ok=cJSON_IsNumber(temp)&&cJSON_IsNumber(hum)&&cJSON_IsNumber(code);
     if (ok) {
         taskENTER_CRITICAL(&weather_mux);
-        current.valid=true; current.temperature_c=(float)temp->valuedouble; current.humidity_pct=hum->valueint; current.weather_code=code->valueint; memcpy(current.city, name, sizeof current.city);
+        if (generation == config_generation) {
+            current.valid=true; current.temperature_c=(float)temp->valuedouble; current.humidity_pct=hum->valueint; current.weather_code=code->valueint; memcpy(current.city, name, sizeof current.city);
+        } else ok = false; /* a newer city/Wi-Fi setup superseded this in-flight response */
         taskEXIT_CRITICAL(&weather_mux);
     }
     cJSON_Delete(forecast);

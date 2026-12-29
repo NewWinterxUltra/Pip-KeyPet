@@ -9,6 +9,9 @@
 #include "shell.h"
 #include "theme.h"
 #include "voice.h"
+#ifdef KEYPET_FIRMWARE
+#include "weather.h"
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -1481,6 +1484,86 @@ static void nz_open(lv_obj_t *scr)
     nz_update(NULL);
 }
 
+/* ================= weather: current conditions received directly by Pip ================= */
+
+typedef struct {
+    lv_obj_t *city, *temp, *condition, *humidity, *status;
+    lv_timer_t *timer;
+} weather_ui_t;
+
+static weather_ui_t wu;
+
+static const char *weather_condition(int code)
+{
+    if (code == 0) return "ясно";
+    if (code <= 3) return code == 1 ? "малооблачно" : code == 2 ? "переменная облачность" : "облачно";
+    if (code == 45 || code == 48) return "туман";
+    if (code >= 51 && code <= 57) return "морось";
+    if (code >= 61 && code <= 67) return "дождь";
+    if (code >= 71 && code <= 77) return "снег";
+    if (code >= 80 && code <= 82) return "ливень";
+    if (code == 85 || code == 86) return "снегопад";
+    if (code >= 95) return "гроза";
+    return "погодные данные";
+}
+
+static void weather_refresh(lv_timer_t *timer)
+{
+    (void)timer;
+#ifdef KEYPET_FIRMWARE
+    pip_weather_t data;
+    weather_get(&data);
+    if (!data.valid) {
+        lv_label_set_text(wu.temp, "--°");
+        lv_label_set_text(wu.condition, "нет свежих данных");
+        lv_label_set_text(wu.humidity, "ВЛАЖНОСТЬ  --");
+        lv_label_set_text(wu.status, "Пип обновит прогноз при подключении к Wi-Fi");
+        return;
+    }
+    lv_label_set_text_fmt(wu.temp, "%.0f°", (double)data.temperature_c);
+    lv_label_set_text(wu.city, data.city);
+    lv_label_set_text(wu.condition, weather_condition(data.weather_code));
+    lv_label_set_text_fmt(wu.humidity, "ВЛАЖНОСТЬ  %d%%", data.humidity_pct);
+    lv_label_set_text(wu.status, "Данные получены напрямую Пипом");
+#else
+    lv_label_set_text(wu.temp, "--°");
+    lv_label_set_text(wu.condition, "только на устройстве");
+    lv_label_set_text(wu.humidity, "ВЛАЖНОСТЬ  --");
+    lv_label_set_text(wu.status, "Погодный модуль доступен в прошивке");
+#endif
+}
+
+static void weather_close(void)
+{
+    if (wu.timer) lv_timer_delete(wu.timer), wu.timer = NULL;
+}
+
+static void weather_open(lv_obj_t *scr)
+{
+    memset(&wu, 0, sizeof wu);
+    th_screen(scr);
+    th_header(scr, "ПОГОДА", 44);
+
+    lv_obj_t *disc = th_box(scr, 63, 104, 340, 250, th->radius, th->panel);
+    (void)disc;
+    wu.city = th_text(scr, th->body, th->dim, "Пип");
+    lv_obj_align(wu.city, LV_ALIGN_TOP_MID, 0, 126);
+    wu.temp = th_text(scr, th->big ? th->big : th->digits, th->text, "--°");
+    lv_obj_align(wu.temp, LV_ALIGN_CENTER, 0, -4);
+    wu.condition = th_text(scr, th->body, th->text, "загрузка...");
+    lv_obj_align(wu.condition, LV_ALIGN_CENTER, 0, 73);
+    wu.humidity = th_text(scr, th->small, th->dim, "ВЛАЖНОСТЬ  --");
+    lv_obj_align(wu.humidity, LV_ALIGN_CENTER, 0, 111);
+    wu.status = th_text(scr, th->tiny ? th->tiny : th->small, th->dim, "");
+    lv_obj_set_width(wu.status, 330);
+    lv_label_set_long_mode(wu.status, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_align(wu.status, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(wu.status, LV_ALIGN_BOTTOM_MID, 0, -67);
+    th_footer(scr, TH_DOWN " назад", 402);
+    weather_refresh(NULL);
+    wu.timer = lv_timer_create(weather_refresh, 5000, NULL);
+}
+
 /* ================= style: pick a theme ================= */
 
 static void style_apply(void *i) { shell_set_theme((int)(intptr_t)i); }
@@ -2283,6 +2366,7 @@ const app_t apps[] = {
     {.id = "care", .name = "Пип", .icon = ICON_PIP, .color = 0x00DAC3, .open = care_open, .close = care_close},
     {.id = "qr", .name = "Quick QR", .icon = ICON_QR, .color = 0x48484A, .open = qr_open, .close = qr_close, .awake = true},
     {.id = "noise", .name = "Шумомер", .icon = ICON_NOISE, .color = 0x34C759, .open = nz_open, .close = nz_close, .awake = true},
+    {.id = "weather", .name = "Погода", .icon = ICON_NOISE, .color = 0x75B8FF, .open = weather_open, .close = weather_close, .awake = true},
     {.id = "badge", .name = "Бейдж", .icon = ICON_BADGE, .color = 0x6D7CFF, .open = badge_open, .button = badge_button, .awake = true},
     {.id = "timer", .name = "Таймер", .icon = ICON_TIMER, .color = 0xFF9230, .open = timer_open, .close = timer_close,
      .button = timer_button, .awake = true},

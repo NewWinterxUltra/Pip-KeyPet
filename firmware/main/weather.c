@@ -80,7 +80,7 @@ bool weather_configure(const char *c, const char *s, const char *p) {
         err = esp_wifi_disconnect();
         if (err != ESP_OK) {
             err = esp_wifi_connect(); /* not connected yet: there may be no disconnect event */
-            if (err != ESP_OK && err != ESP_ERR_WIFI_CONN && err != ESP_ERR_WIFI_STATE)
+            if (err != ESP_OK)
                 ESP_LOGW(TAG, "Wi-Fi reconnect request failed: %s", esp_err_to_name(err));
         }
     }

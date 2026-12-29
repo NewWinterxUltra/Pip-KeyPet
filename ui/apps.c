@@ -1551,11 +1551,11 @@ static void weather_open(lv_obj_t *scr)
 
     th_box(scr, 54, 100, 358, 264, th->radius, th->panel);
     /* A small layered sun/cloud illustration gives the screen a clear focal point. */
-    wu.sun = th_box(scr, 330, 128, 42, 42, LV_RADIUS_CIRCLE, 0xF9C74F);
-    wu.cloud = th_box(scr, 315, 148, 72, 34, LV_RADIUS_CIRCLE, 0xE8EDF4);
+    wu.sun = th_box(scr, 354, 128, 42, 42, LV_RADIUS_CIRCLE, 0xF9C74F);
+    wu.cloud = th_box(scr, 339, 148, 72, 34, LV_RADIUS_CIRCLE, 0xE8EDF4);
     wu.city = th_text(scr, th->title ? th->title : th->body, th->dim, "Пип");
     lv_obj_align(wu.city, LV_ALIGN_TOP_MID, 0, 122);
-    lv_obj_set_width(wu.city, 245);
+    lv_obj_set_width(wu.city, 210);
     lv_label_set_long_mode(wu.city, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(wu.city, LV_TEXT_ALIGN_CENTER, 0);
     wu.temp = th_text(scr, th->digits, th->text, "--°");

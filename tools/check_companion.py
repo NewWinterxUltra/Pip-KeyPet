@@ -62,6 +62,7 @@ clock = read("ui/apps.c")
 check("Pixel Watch clock uses Material semantic colors", "bool material = th == &themes[TH_MATERIAL]" in clock and "material ? th->accent" in clock and "material ? th->good" in clock)
 
 weather = read("firmware/main/weather.c")
+ui = read("ui/apps.c")
 panel = read("docs/index.html")
 debug = read("firmware/main/debug.c")
 check("weather geocoding and forecast use HTTPS", "https://geocoding-api.open-meteo.com" in weather and "https://api.open-meteo.com" in weather)
@@ -74,7 +75,6 @@ check("weather readings are copied safely between task and UI", "taskENTER_CRITI
 check("configured city remains visible before the first forecast", 'memcpy(current.city, loaded_city, sizeof current.city)' in weather and 'data.city[0] ? data.city : "город не настроен"' in ui)
 check("debug interface accepts city and Wi-Fi credentials", '"weather|"' in debug and "weather_configure(p, a, b)" in debug)
 check("flash panel waits for device acknowledgement", "weatherAck" in panel and "Сначала подключи Пипа" in panel)
-ui = read("ui/apps.c")
 firmware_cmake = read("firmware/main/CMakeLists.txt")
 check("Pip has a live on-device weather screen", "static void weather_open" in ui and "weather_get(&data)" in ui and "lv_timer_create(weather_refresh, 5000" in ui)
 check("weather UI is firmware-only and simulator-safe", "#ifdef KEYPET_FIRMWARE" in ui and "KEYPET_FIRMWARE=1" in firmware_cmake)
@@ -82,6 +82,7 @@ check("weather screen translates Open-Meteo condition codes", "weather_condition
 check("weather menu has its own sun-and-cloud icon", "ICON_WEATHER" in read("ui/doodle.h") and "case ICON_WEATHER:" in read("ui/doodle.c") and ".icon = ICON_WEATHER" in ui)
 check("weather screen uses the large watch-face numeral font", "wu.temp = th_text(scr, th->digits" in ui and "wu.sun" in ui and "wu.cloud" in ui)
 check("weather fetch uses a stable city snapshot", "memcpy(name, city, sizeof name)" in weather and "url_city(name, encoded" in weather)
+check("weather drops responses for superseded settings", "config_generation++" in weather and "generation == config_generation" in weather)
 check("weather settings are persisted before publishing to the task", weather.index("save_config(next_city, next_ssid, next_password)") < weather.index("memcpy(city, next_city, sizeof city)"))
 
 ver = re.search(r'PROJECT_VER "([^"]+)"', read("firmware/CMakeLists.txt")).group(1)

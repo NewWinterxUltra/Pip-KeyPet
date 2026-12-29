@@ -61,6 +61,16 @@ check("Pixel Watch theme is selectable", '.name = "Pixel Watch"' in read("ui/the
 clock = read("ui/apps.c")
 check("Pixel Watch clock uses Material semantic colors", "bool material = th == &themes[TH_MATERIAL]" in clock and "material ? th->accent" in clock and "material ? th->good" in clock)
 
+weather = read("firmware/main/weather.c")
+panel = read("docs/index.html")
+debug = read("firmware/main/debug.c")
+check("weather geocoding and forecast use HTTPS", "https://geocoding-api.open-meteo.com" in weather and "https://api.open-meteo.com" in weather)
+check("weather HTTPS uses the ESP certificate bundle", "esp_crt_bundle_attach" in weather and "CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y" in read("firmware/sdkconfig.defaults"))
+check("Wi-Fi settings are accepted only after NVS commit", "if (!save_config())" in weather and "nvs_commit(h)" in weather)
+check("Wi-Fi reconnect is attempted after disconnect", "WIFI_EVENT_STA_DISCONNECTED" in weather and "esp_wifi_connect();" in weather)
+check("debug interface accepts city and Wi-Fi credentials", '"weather|"' in debug and "weather_configure(p, a, b)" in debug)
+check("flash panel waits for device acknowledgement", "weatherAck" in panel and "Сначала подключи Пипа" in panel)
+
 ver = re.search(r'PROJECT_VER "([^"]+)"', read("firmware/CMakeLists.txt")).group(1)
 bundle = read("docs/firmware/firmware.js")
 m = re.search(r"window\.PIP_FIRMWARE = (\{.*\});", bundle, re.S)

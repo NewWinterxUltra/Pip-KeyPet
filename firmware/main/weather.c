@@ -42,8 +42,18 @@ bool weather_configure(const char *c, const char *s, const char *p) {
     if (!c || !s || !p || !*c || !*s || strlen(c) >= sizeof city || strlen(s) >= sizeof ssid || strlen(p) >= sizeof password) return false;
     for (const unsigned char *q=(const unsigned char *)c; *q; q++)
         if (!(isalnum(*q) || *q==' ' || *q=='-' || *q=='\'' || *q=='.')) return false;
+    for (const unsigned char *q=(const unsigned char *)s; *q; q++)
+        if (*q < 0x20 || *q > 0x7e || *q == '|') return false;
+    for (const unsigned char *q=(const unsigned char *)p; *q; q++)
+        if (*q < 0x20 || *q > 0x7e || *q == '|') return false;
+    char old_city[sizeof city], old_ssid[sizeof ssid], old_password[sizeof password];
+    memcpy(old_city,city,sizeof city); memcpy(old_ssid,ssid,sizeof ssid); memcpy(old_password,password,sizeof password);
     snprintf(city,sizeof city,"%s",c); snprintf(ssid,sizeof ssid,"%s",s); snprintf(password,sizeof password,"%s",p);
-    configured=true; save_config();
+    if (!save_config()) {
+        memcpy(city,old_city,sizeof city); memcpy(ssid,old_ssid,sizeof ssid); memcpy(password,old_password,sizeof password);
+        return false;
+    }
+    configured=true;
     if (net_started) {
         esp_wifi_disconnect();
         wifi_config_t cfg={0};

@@ -30,7 +30,9 @@
    и выбери в списке **USB JTAG/serial**. Через минуту Пип проснётся.
 
 Дальше на вкладке **«Настройки»** впиши своё имя для бейджа и свои ссылки для QR, выбери, через сколько Пип будет
-засыпать, и включи или выключи то, что нужно. Всё сохраняется в самом брелоке.
+засыпать, и включи или выключи то, что нужно. Всё сохраняется в самом брелоке. Там же в карточке **«Wi-Fi и погода»**
+укажи город латиницей (например, `Tallinn`), название сети и пароль. Нажми **«Сохранить в Пипа»**: брелок сам подключится
+к Wi-Fi, запросит прогноз и будет показывать его в приложении «Погода» на самом Пипе. Телефон не передаёт ему прогноз.
 
 **iPhone:** Настройки → Bluetooth → Pip, затем подтверди код на брелоке верхней кнопкой. Разреши показывать
 уведомления, когда iPhone спросит.
@@ -49,7 +51,7 @@
 
 - **Характер:** около 45 эмоций; настроение складывается из еды, сна, игр, внимания и прогулок, времени суток и того,
   что с ним происходит. Гладь его, тряси, переворачивай экраном вниз, дуй на него, знакомь с людьми (нижняя кнопка).
-- **Приложения:** часы, уход за Пипом, Quick QR, шумомер, бейдж, таймер, секундомер, фонарик, стиль, Bluetooth,
+- **Приложения:** часы, уход за Пипом, Quick QR, шумомер, бейдж, таймер, секундомер, фонарик, стиль, Bluetooth, погода с прямым подключением к Wi-Fi,
   уведомления, музыка, камера (кнопка спуска для iPhone), пульт для презентаций (листание, указка, скролл,
   перетаскивание) и игры: шарик, бесконечные крестики-нолики, шар-восьмёрка, монетка, кубик, лабиринт.
 - **Энергосбережение:** засыпает сам, просыпается от касания, кнопки, если взять в руку, и при уведомлении.
@@ -86,7 +88,7 @@ tools/release.sh                                                # прошивк
 repository as a ZIP, unzip, double-click `Pip-Windows.bat`, `Pip-Mac.command` or `Pip-Linux.sh`, plug the keychain in
 with a USB-C data cable, open **«Прошить / обновить»** (Flash / update) and press **«Прошить»** (Flash), choosing
 **USB JTAG/serial**. Chrome or Edge is required (Web Serial). Settings — your badge name, your QR links, sleep timer,
-brightness, sounds and reactions — are on the **«Настройки»** (Settings) tab and are stored on the keychain.
+brightness, sounds and reactions — are on the **«Настройки»** (Settings) tab and are stored on the keychain. The same tab has **Wi-Fi & Weather**: enter a Latin-letter city, Wi-Fi name and password; Pip connects directly and shows the forecast on-device, without relaying it through the phone.
 
 ## Лицензия / License
 

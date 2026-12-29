@@ -60,8 +60,14 @@ bool weather_configure(const char *c, const char *s, const char *p) {
         snprintf((char *)cfg.sta.ssid,sizeof cfg.sta.ssid,"%s",ssid);
         snprintf((char *)cfg.sta.password,sizeof cfg.sta.password,"%s",password);
         cfg.sta.threshold.authmode = password[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
-        esp_wifi_set_config(WIFI_IF_STA,&cfg);
-        esp_wifi_connect();
+        esp_err_t err = esp_wifi_set_config(WIFI_IF_STA,&cfg);
+        if (err == ESP_OK) esp_wifi_connect();
+        else ESP_LOGE(TAG,"cannot apply updated Wi-Fi settings: %s",esp_err_to_name(err));
+    } else {
+        /* The first configuration often arrives from the companion after boot.
+           Start the station now; otherwise settings would be saved but Wi-Fi
+           would remain off until the next reboot. */
+        weather_start();
     }
     return true;
 }

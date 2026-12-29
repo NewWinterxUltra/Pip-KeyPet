@@ -76,6 +76,7 @@ check("configured city remains visible before the first forecast", 'memcpy(curre
 check("debug interface accepts city and Wi-Fi credentials", '"weather|"' in debug and "weather_configure(p, a, b)" in debug)
 check("flash panel waits for device acknowledgement", "weatherAck" in panel and "Сначала подключи Пипа" in panel)
 firmware_cmake = read("firmware/main/CMakeLists.txt")
+check("firmware declares esp_timer dependency for BLE", "esp_timer" in firmware_cmake.split("REQUIRES", 1)[1])
 check("Pip has a live on-device weather screen", "static void weather_open" in ui and "weather_get(&data)" in ui and "lv_timer_create(weather_refresh, 5000" in ui)
 check("weather UI is firmware-only and simulator-safe", "#ifdef KEYPET_FIRMWARE" in ui and "KEYPET_FIRMWARE=1" in firmware_cmake)
 check("weather screen translates Open-Meteo condition codes", "weather_condition(int code)" in ui and "гроза" in ui and "снег" in ui)

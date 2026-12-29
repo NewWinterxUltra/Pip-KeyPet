@@ -68,7 +68,7 @@ check("weather geocoding and forecast use HTTPS", "https://geocoding-api.open-me
 check("weather HTTPS uses the ESP certificate bundle", "esp_crt_bundle_attach" in weather and "CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y" in read("firmware/sdkconfig.defaults"))
 check("Wi-Fi settings are accepted only after NVS commit", "if (!save_config(next_city, next_ssid, next_password))" in weather and "nvs_commit(h)" in weather)
 check("Wi-Fi reconnect is attempted after disconnect", "WIFI_EVENT_STA_DISCONNECTED" in weather and "esp_wifi_connect();" in weather)
-check("first-time weather setup starts Wi-Fi without reboot", "weather_start();" in weather[weather.index("configured=true;"):weather.index("return true;", weather.index("configured=true;"))])
+check("first-time weather setup starts Wi-Fi without reboot", "weather_start();" in weather[weather.index("configured = true;"):weather.index("return true;", weather.index("configured = true;"))])
 check("weather refresh resumes promptly after Wi-Fi reconnect", "for (int i=0; i<1800 && connected; i++)" in weather and "vTaskDelay(pdMS_TO_TICKS(1000))" in weather)
 check("weather readings are copied safely between task and UI", "taskENTER_CRITICAL(&weather_mux)" in weather and "taskEXIT_CRITICAL(&weather_mux)" in weather)
 check("configured city remains visible before the first forecast", 'memcpy(current.city, loaded_city, sizeof current.city)' in weather and 'data.city[0] ? data.city : "город не настроен"' in ui)

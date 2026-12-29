@@ -19,6 +19,7 @@ static const char *TAG = "weather";
 static char city[48], ssid[33], password[65];
 static volatile bool configured, connected;
 static pip_weather_t current;
+static portMUX_TYPE weather_mux = portMUX_INITIALIZER_UNLOCKED;
 static char response[4096];
 static int response_len;
 static bool net_started, started;
@@ -71,7 +72,12 @@ bool weather_configure(const char *c, const char *s, const char *p) {
     }
     return true;
 }
-void weather_get(pip_weather_t *out) { if (out) *out=current; }
+void weather_get(pip_weather_t *out) {
+    if (!out) return;
+    taskENTER_CRITICAL(&weather_mux);
+    *out = current;
+    taskEXIT_CRITICAL(&weather_mux);
+}
 
 static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
     if (base==WIFI_EVENT && id==WIFI_EVENT_STA_START) esp_wifi_connect();
@@ -125,7 +131,11 @@ static bool fetch_weather(void) {
     cJSON *hum=now?cJSON_GetObjectItemCaseSensitive(now,"relative_humidity_2m"):NULL;
     cJSON *code=now?cJSON_GetObjectItemCaseSensitive(now,"weather_code"):NULL;
     bool ok=cJSON_IsNumber(temp)&&cJSON_IsNumber(hum)&&cJSON_IsNumber(code);
-    if (ok) { current.valid=true; current.temperature_c=(float)temp->valuedouble; current.humidity_pct=hum->valueint; current.weather_code=code->valueint; snprintf(current.city,sizeof current.city,"%s",city); }
+    if (ok) {
+        taskENTER_CRITICAL(&weather_mux);
+        current.valid=true; current.temperature_c=(float)temp->valuedouble; current.humidity_pct=hum->valueint; current.weather_code=code->valueint; snprintf(current.city,sizeof current.city,"%s",city);
+        taskEXIT_CRITICAL(&weather_mux);
+    }
     cJSON_Delete(forecast);
     return ok;
 }

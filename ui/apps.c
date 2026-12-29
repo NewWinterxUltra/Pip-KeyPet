@@ -1487,7 +1487,7 @@ static void nz_open(lv_obj_t *scr)
 /* ================= weather: current conditions received directly by Pip ================= */
 
 typedef struct {
-    lv_obj_t *city, *temp, *condition, *humidity, *status;
+    lv_obj_t *city, *temp, *condition, *humidity, *status, *sun, *cloud;
     lv_timer_t *timer;
 } weather_ui_t;
 
@@ -1524,6 +1524,10 @@ static void weather_refresh(lv_timer_t *timer)
     lv_label_set_text_fmt(wu.temp, "%.0f°", (double)data.temperature_c);
     lv_label_set_text(wu.city, data.city);
     lv_label_set_text(wu.condition, weather_condition(data.weather_code));
+    uint32_t accent = data.weather_code == 0 ? 0xF9C74F :
+                      data.weather_code >= 51 ? 0x8AB4F8 : th->good;
+    recolor(wu.sun, accent);
+    recolor(wu.cloud, data.weather_code >= 51 ? 0xB8C7D9 : 0xE8EDF4);
     lv_label_set_text_fmt(wu.humidity, "ВЛАЖНОСТЬ  %d%%", data.humidity_pct);
     lv_label_set_text(wu.status, "Данные получены напрямую Пипом");
 #else
@@ -1545,18 +1549,23 @@ static void weather_open(lv_obj_t *scr)
     th_screen(scr);
     th_header(scr, "ПОГОДА", 44);
 
-    lv_obj_t *disc = th_box(scr, 63, 104, 340, 250, th->radius, th->panel);
-    (void)disc;
-    wu.city = th_text(scr, th->body, th->dim, "Пип");
-    lv_obj_align(wu.city, LV_ALIGN_TOP_MID, 0, 126);
-    wu.temp = th_text(scr, th->big ? th->big : th->digits, th->text, "--°");
+    th_box(scr, 54, 100, 358, 264, th->radius, th->panel);
+    /* A small layered sun/cloud illustration gives the screen a clear focal point. */
+    wu.sun = th_box(scr, 330, 128, 42, 42, LV_RADIUS_CIRCLE, 0xF9C74F);
+    wu.cloud = th_box(scr, 315, 148, 72, 34, LV_RADIUS_CIRCLE, 0xE8EDF4);
+    wu.city = th_text(scr, th->title ? th->title : th->body, th->dim, "Пип");
+    lv_obj_align(wu.city, LV_ALIGN_TOP_MID, 0, 122);
+    lv_obj_set_width(wu.city, 245);
+    lv_label_set_long_mode(wu.city, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_align(wu.city, LV_TEXT_ALIGN_CENTER, 0);
+    wu.temp = th_text(scr, th->digits, th->text, "--°");
     lv_obj_align(wu.temp, LV_ALIGN_CENTER, 0, -4);
     wu.condition = th_text(scr, th->body, th->text, "загрузка...");
     lv_obj_align(wu.condition, LV_ALIGN_CENTER, 0, 73);
     wu.humidity = th_text(scr, th->small, th->dim, "ВЛАЖНОСТЬ  --");
     lv_obj_align(wu.humidity, LV_ALIGN_CENTER, 0, 111);
-    wu.status = th_text(scr, th->tiny ? th->tiny : th->small, th->dim, "");
-    lv_obj_set_width(wu.status, 330);
+    wu.status = th_text(scr, th->small, th->dim, "");
+    lv_obj_set_width(wu.status, 300);
     lv_label_set_long_mode(wu.status, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_align(wu.status, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(wu.status, LV_ALIGN_BOTTOM_MID, 0, -67);
@@ -2367,7 +2376,7 @@ const app_t apps[] = {
     {.id = "care", .name = "Пип", .icon = ICON_PIP, .color = 0x00DAC3, .open = care_open, .close = care_close},
     {.id = "qr", .name = "Quick QR", .icon = ICON_QR, .color = 0x48484A, .open = qr_open, .close = qr_close, .awake = true},
     {.id = "noise", .name = "Шумомер", .icon = ICON_NOISE, .color = 0x34C759, .open = nz_open, .close = nz_close, .awake = true},
-    {.id = "weather", .name = "Погода", .icon = ICON_NOISE, .color = 0x75B8FF, .open = weather_open, .close = weather_close, .awake = true},
+    {.id = "weather", .name = "Погода", .icon = ICON_WEATHER, .color = 0x75B8FF, .open = weather_open, .close = weather_close, .awake = true},
     {.id = "badge", .name = "Бейдж", .icon = ICON_BADGE, .color = 0x6D7CFF, .open = badge_open, .button = badge_button, .awake = true},
     {.id = "timer", .name = "Таймер", .icon = ICON_TIMER, .color = 0xFF9230, .open = timer_open, .close = timer_close,
      .button = timer_button, .awake = true},

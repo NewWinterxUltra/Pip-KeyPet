@@ -24,16 +24,16 @@ static char response[4096];
 static int response_len;
 static bool net_started, started;
 
-static bool save_config(void) {
+static bool save_config(const char *new_city, const char *new_ssid, const char *new_password) {
     nvs_handle_t h;
     esp_err_t err = nvs_open("keypet", NVS_READWRITE, &h);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "cannot open settings storage: %s", esp_err_to_name(err));
         return false;
     }
-    err = nvs_set_str(h, "w_city", city);
-    if (err == ESP_OK) err = nvs_set_str(h, "w_ssid", ssid);
-    if (err == ESP_OK) err = nvs_set_str(h, "w_pass", password);
+    err = nvs_set_str(h, "w_city", new_city);
+    if (err == ESP_OK) err = nvs_set_str(h, "w_ssid", new_ssid);
+    if (err == ESP_OK) err = nvs_set_str(h, "w_pass", new_password);
     if (err == ESP_OK) err = nvs_commit(h);
     nvs_close(h);
     if (err != ESP_OK) ESP_LOGE(TAG, "cannot save Wi-Fi/weather settings: %s", esp_err_to_name(err));
@@ -47,27 +47,33 @@ bool weather_configure(const char *c, const char *s, const char *p) {
         if (*q < 0x20 || *q > 0x7e || *q == '|') return false;
     for (const unsigned char *q=(const unsigned char *)p; *q; q++)
         if (*q < 0x20 || *q > 0x7e || *q == '|') return false;
-    char old_city[sizeof city], old_ssid[sizeof ssid], old_password[sizeof password];
-    memcpy(old_city,city,sizeof city); memcpy(old_ssid,ssid,sizeof ssid); memcpy(old_password,password,sizeof password);
-    snprintf(city,sizeof city,"%s",c); snprintf(ssid,sizeof ssid,"%s",s); snprintf(password,sizeof password,"%s",p);
-    if (!save_config()) {
-        memcpy(city,old_city,sizeof city); memcpy(ssid,old_ssid,sizeof ssid); memcpy(password,old_password,sizeof password);
-        return false;
-    }
+    char next_city[sizeof city] = {0}, next_ssid[sizeof ssid] = {0}, next_password[sizeof password] = {0};
+    snprintf(next_city, sizeof next_city, "%s", c);
+    snprintf(next_ssid, sizeof next_ssid, "%s", s);
+    snprintf(next_password, sizeof next_password, "%s", p);
+    /* Persist the complete candidate before publishing it to the Wi-Fi task. */
+    if (!save_config(next_city, next_ssid, next_password)) return false;
     taskENTER_CRITICAL(&weather_mux);
+    memcpy(city, next_city, sizeof city);
+    memcpy(ssid, next_ssid, sizeof ssid);
+    memcpy(password, next_password, sizeof password);
     current.valid = false;
-    snprintf(current.city, sizeof current.city, "%s", city);
+    memcpy(current.city, next_city, sizeof current.city);
     taskEXIT_CRITICAL(&weather_mux);
-    configured=true;
+    configured = true;
     if (net_started) {
-        esp_wifi_disconnect();
         wifi_config_t cfg={0};
-        snprintf((char *)cfg.sta.ssid,sizeof cfg.sta.ssid,"%s",ssid);
-        snprintf((char *)cfg.sta.password,sizeof cfg.sta.password,"%s",password);
-        cfg.sta.threshold.authmode = password[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
+        memcpy(cfg.sta.ssid, next_ssid, strlen(next_ssid));
+        memcpy(cfg.sta.password, next_password, strlen(next_password));
+        cfg.sta.threshold.authmode = next_password[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
         esp_err_t err = esp_wifi_set_config(WIFI_IF_STA,&cfg);
-        if (err == ESP_OK) esp_wifi_connect();
-        else ESP_LOGE(TAG,"cannot apply updated Wi-Fi settings: %s",esp_err_to_name(err));
+        if (err == ESP_OK) {
+            esp_wifi_disconnect();
+            esp_wifi_connect();
+        } else {
+            ESP_LOGE(TAG,"cannot apply updated Wi-Fi settings: %s",esp_err_to_name(err));
+            return false;
+        }
     } else {
         /* The first configuration often arrives from the companion after boot.
            Start the station now; otherwise settings would be saved but Wi-Fi
@@ -108,9 +114,9 @@ static bool get_json(const char *url, cJSON **root) {
     *root=cJSON_Parse(response);
     return *root!=NULL;
 }
-static void url_city(char *out,size_t cap) {
+static void url_city(const char *name, char *out,size_t cap) {
     size_t n=0;
-    for (const unsigned char *p=(const unsigned char *)city; *p && n+4<cap; p++) {
+    for (const unsigned char *p=(const unsigned char *)name; *p && n+4<cap; p++) {
         if (isalnum(*p)) out[n++]=*p;
         else if (*p==' ') out[n++]='+';
         else { static const char hex[]="0123456789ABCDEF"; out[n++]='%'; out[n++]=hex[*p>>4]; out[n++]=hex[*p&15]; }
@@ -118,15 +124,19 @@ static void url_city(char *out,size_t cap) {
     out[n]=0;
 }
 static bool fetch_weather(void) {
-    char encoded[160],url[512]; cJSON *geo=NULL,*forecast=NULL;
-    url_city(encoded,sizeof encoded);
+    char name[sizeof city], encoded[160],url[512]; cJSON *geo=NULL,*forecast=NULL;
+    taskENTER_CRITICAL(&weather_mux);
+    memcpy(name, city, sizeof name);
+    taskEXIT_CRITICAL(&weather_mux);
+    if (!name[0]) return false;
+    url_city(name, encoded,sizeof encoded);
     snprintf(url,sizeof url,"https://geocoding-api.open-meteo.com/v1/search?name=%s&count=1&language=en&format=json",encoded);
     if (!get_json(url,&geo)) return false;
     cJSON *results=cJSON_GetObjectItemCaseSensitive(geo,"results");
     cJSON *place=cJSON_IsArray(results)?cJSON_GetArrayItem(results,0):NULL;
     cJSON *lat=place?cJSON_GetObjectItemCaseSensitive(place,"latitude"):NULL;
     cJSON *lon=place?cJSON_GetObjectItemCaseSensitive(place,"longitude"):NULL;
-    if (!cJSON_IsNumber(lat)||!cJSON_IsNumber(lon)) { cJSON_Delete(geo); ESP_LOGW(TAG,"city not found: %s",city); return false; }
+    if (!cJSON_IsNumber(lat)||!cJSON_IsNumber(lon)) { cJSON_Delete(geo); ESP_LOGW(TAG,"city not found: %s",name); return false; }
     snprintf(url,sizeof url,"https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,relative_humidity_2m,weather_code&timezone=auto",lat->valuedouble,lon->valuedouble);
     cJSON_Delete(geo);
     if (!get_json(url,&forecast)) return false;
@@ -137,7 +147,7 @@ static bool fetch_weather(void) {
     bool ok=cJSON_IsNumber(temp)&&cJSON_IsNumber(hum)&&cJSON_IsNumber(code);
     if (ok) {
         taskENTER_CRITICAL(&weather_mux);
-        current.valid=true; current.temperature_c=(float)temp->valuedouble; current.humidity_pct=hum->valueint; current.weather_code=code->valueint; snprintf(current.city,sizeof current.city,"%s",city);
+        current.valid=true; current.temperature_c=(float)temp->valuedouble; current.humidity_pct=hum->valueint; current.weather_code=code->valueint; memcpy(current.city, name, sizeof current.city);
         taskEXIT_CRITICAL(&weather_mux);
     }
     cJSON_Delete(forecast);
@@ -147,7 +157,11 @@ static void weather_task(void *arg) {
     (void)arg;
     for (;;) {
         if (configured && connected) {
-            if (fetch_weather()) ESP_LOGI(TAG,"weather updated for %s: %.1f C, humidity %d%%",current.city,current.temperature_c,current.humidity_pct);
+            if (fetch_weather()) {
+                pip_weather_t snapshot;
+                weather_get(&snapshot);
+                ESP_LOGI(TAG,"weather updated for %s: %.1f C, humidity %d%%",snapshot.city,snapshot.temperature_c,snapshot.humidity_pct);
+            }
             else ESP_LOGW(TAG,"weather update failed; keeping last successful reading");
             /* Wake promptly after a lost/re-established connection instead of
                sleeping through the entire 30-minute refresh interval. */
@@ -158,18 +172,22 @@ static void weather_task(void *arg) {
 }
 void weather_start(void) {
     if (started) return;
+    char loaded_city[sizeof city] = {0}, loaded_ssid[sizeof ssid] = {0}, loaded_password[sizeof password] = {0};
     nvs_handle_t h;
     if (nvs_open("keypet",NVS_READONLY,&h)==ESP_OK) {
-        size_t n=sizeof city; nvs_get_str(h,"w_city",city,&n);
-        n=sizeof ssid; nvs_get_str(h,"w_ssid",ssid,&n);
-        n=sizeof password; nvs_get_str(h,"w_pass",password,&n);
+        size_t n=sizeof loaded_city; nvs_get_str(h,"w_city",loaded_city,&n);
+        n=sizeof loaded_ssid; nvs_get_str(h,"w_ssid",loaded_ssid,&n);
+        n=sizeof loaded_password; nvs_get_str(h,"w_pass",loaded_password,&n);
         nvs_close(h);
     }
-    configured=city[0]&&ssid[0];
-    if (!configured) return;
     taskENTER_CRITICAL(&weather_mux);
-    snprintf(current.city, sizeof current.city, "%s", city);
+    memcpy(city, loaded_city, sizeof city);
+    memcpy(ssid, loaded_ssid, sizeof ssid);
+    memcpy(password, loaded_password, sizeof password);
+    memcpy(current.city, loaded_city, sizeof current.city);
     taskEXIT_CRITICAL(&weather_mux);
+    configured=loaded_city[0]&&loaded_ssid[0];
+    if (!configured) return;
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_create_default_wifi_sta();

@@ -69,6 +69,7 @@ check("weather HTTPS uses the ESP certificate bundle", "esp_crt_bundle_attach" i
 check("Wi-Fi settings are accepted only after NVS commit", "if (!save_config())" in weather and "nvs_commit(h)" in weather)
 check("Wi-Fi reconnect is attempted after disconnect", "WIFI_EVENT_STA_DISCONNECTED" in weather and "esp_wifi_connect();" in weather)
 check("first-time weather setup starts Wi-Fi without reboot", "weather_start();" in weather[weather.index("configured=true;"):weather.index("return true;", weather.index("configured=true;"))])
+check("weather refresh resumes promptly after Wi-Fi reconnect", "for (int i=0; i<1800 && connected; i++)" in weather and "vTaskDelay(pdMS_TO_TICKS(1000))" in weather)
 check("debug interface accepts city and Wi-Fi credentials", '"weather|"' in debug and "weather_configure(p, a, b)" in debug)
 check("flash panel waits for device acknowledgement", "weatherAck" in panel and "Сначала подключи Пипа" in panel)
 
